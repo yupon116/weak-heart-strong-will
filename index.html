@@ -30,10 +30,11 @@ label{font-size:13px;color:var(--mut)}
 .bar.hp-danger>i{background:#ff2d2d}
 /* Phase 40: 音量スライダーはブラウザ既定の見た目（両端の白い余白）を消し、トラックを端から端まで敷く */
 input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;padding:0;height:20px;cursor:pointer}
-input[type=range]::-webkit-slider-runnable-track{height:6px;background:#6b5a2a;border-radius:3px}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:16px;height:16px;border-radius:50%;background:#e8cf7a;border:1px solid #6b5a2a;margin-top:-5px}
-input[type=range]::-moz-range-track{height:6px;background:#6b5a2a;border-radius:3px}
-input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#e8cf7a;border:1px solid #6b5a2a}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,#e8cf7a var(--p,50%),#7a6530 var(--p,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:20px;height:20px;border-radius:50%;background:#f0d98c;border:2px solid #6b5a2a;margin-top:-6px;box-shadow:0 0 5px rgba(0,0,0,.65)}
+input[type=range]::-moz-range-track{height:8px;background:#7a6530;border-radius:4px}
+input[type=range]::-moz-range-progress{height:8px;background:#e8cf7a;border-radius:4px}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#f0d98c;border:2px solid #6b5a2a;box-shadow:0 0 5px rgba(0,0,0,.65)}
 #enemyView.compact{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 #enemyView.compact .enemy{padding:6px;font-size:12px;line-height:1.45;overflow-wrap:break-word}
 #enemyView.compact .fieldtags{grid-column:1/-1}
@@ -203,6 +204,11 @@ img.trailer{width:100%;border-radius:8px;display:block}
 <label><input type="radio" name="mode" value="continue" checked> 継続探索者を使う（能力値を入力）</label><br>
 <label><input type="radio" name="mode" value="simple"> 簡易作成（名前＋配分）</label><br>
 <label><input type="radio" name="mode" value="random"> ランダム（中央値寄りで自動決定）</label>
+<div style="margin-top:8px">
+<button class="sub" type="button" id="presetSaveBtn" onclick="openPresetSave()">プリセットに保存</button>
+<button class="sub" type="button" id="presetLoadBtn" onclick="openPresetLoad()" style="display:none">プリセットを読み込む</button>
+<span class="small">探索者の設定（能力値・技能値・立ち絵）を最大5人分まで保存して、次回から呼び出せます。プリセットはセーブデータとは別に保存されるので、セーブを消しても残ります。</span>
+</div>
 <div style="margin-top:10px">
 名前 <input id="pName" value="" placeholder="探索者の名前"> 職業 <input id="pJob" value="" placeholder="職業（任意）">
 </div>
@@ -216,6 +222,7 @@ img.trailer{width:100%;border-radius:8px;display:block}
 <label>SIZ <input class="stat-in" type="number" id="st_SIZ" value="12" min="3" max="20"></label>
 <label>INT <input class="stat-in" type="number" id="st_INT" value="12" min="3" max="20"></label>
 <label>EDU <input class="stat-in" type="number" id="st_EDU" value="12" min="3" max="20"></label>
+<label>db <input class="stat-in" type="text" id="st_DB" readonly tabindex="-1"></label>
 <br><label>応急手当 <input class="stat-in" type="number" id="st_AID" value="30" min="1" max="99">%</label> <label>医学 <input class="stat-in" type="number" id="st_MED" value="5" min="1" max="99">%</label>
 <br><span class="small">HP=(CON+SIZ)/2、MP=POWで計算。覚醒でHP×3・SP=MP×2。<br>※本ゲームではSAN値チェックは行いません。外部シートから取り込むと、この欄に値が入ります。</span>
 </div>
@@ -226,6 +233,8 @@ img.trailer{width:100%;border-radius:8px;display:block}
 <label>マーシャルアーツ <input class="stat-in" type="number" id="cs_MA" value="1" min="1" max="99"></label>
 <label>杖 <input class="stat-in" type="number" id="cs_CLUB" value="25" min="1" max="99"></label>
 <button class="sub" type="button" id="csRandomBtn">ランダムで決める</button><br>
+<div style="margin-top:6px"><b>任意の戦闘技能</b><br>
+<label>名前 <input type="text" id="cx_NAME1" placeholder="技能名" style="width:110px"></label> <label>技能値 <input class="stat-in" type="number" id="cx_VAL1" value="50" min="1" max="99">%</label> <label>ダメージ <select id="cx_DN1"><option value="1" selected>1</option><option value="2">2</option></select>D<select id="cx_DS1"></select></label> <label><input type="checkbox" id="cx_DB1" checked> dbを加える</label><br><span class="small">「日本刀」「刀」という名前の技能は武器には増えず、木刀の技能値がその技能値に連動します。それ以外の名前の技能は、武器の持ち込みの選択肢に武器として追加されます（命中率は技能値、ダメージは設定したダイスで決まり、dbを加えるかどうかも選べます。ダメージの上限は2D10+dbです）。</span></div>
 <span class="small">メリケン・傘はこぶし技能、安全靴はキック技能、金属バットは杖技能で判定します。こぶし系はマーシャルアーツ成功で追加+1D3、キック系は追加+1D6。通常攻撃にはSTR+SIZから決まるダメージボーナス（db）が加わります。継続探索者はシートから取り込めます（杖技能は保管所の固定技能に無いため初期値25のままです）。</span></div>
 <div id="importBox" style="margin-top:10px;border-top:1px dashed #555;padding-top:10px">
 <b>外部シートから取り込む</b>
@@ -281,7 +290,7 @@ img.trailer{width:100%;border-radius:8px;display:block}
 <option value="punch">こぶし（50%／1D3+db）</option>
 <option value="kick">キック（25%／1D6+db）</option>
 <option value="head">頭突き（10%／1D4+db）</option>
-</select> <span class="small">武器を持ち込まなかった場合、通常攻撃はこの技能で判定します。技能値は現在の探索者の値が反映されます（マーシャルアーツ複合はこぶし→+1D3、キック→+1D6、頭突きは対象外）。</span></div>
+</select><br><span class="small">武器を持ち込まなかった場合、通常攻撃はこの技能で判定します。技能値は現在の探索者の値が反映されます（マーシャルアーツ複合はこぶし→+1D3、キック→+1D6、頭突きは対象外）。</span></div>
 <p class="small">NPCは各自「武器＋厚手の服（装甲1）＋応急キット」を持ち込みます（HO5は武器を持てないため、代わりに応急キットか厚手の服を持ち込みます）。武器を持ち込まなかった場合、あなたの通常攻撃は上で選んだ戦闘技能になります。</p>
 <p id="loadoutSummary" style="font-weight:700;color:var(--yel)"></p>
 <p><label><input type="checkbox" id="specialChk" checked onchange="syncSpecialSetup()"> <b>特殊スキルを実装する</b>（HO1アナライズ／HO2ファイナルプロテクト／HO3サードアイ／HO4オラクル）</label><br><span class="small">OFFにすると、特殊スキルは表示も使用もされません。HO5を実装する間は選択できません。また、SP吸収の効果が物語の途中で追加されます。</span></p>
@@ -510,6 +519,12 @@ img.trailer{width:100%;border-radius:8px;display:block}
 <div class="card"><h2 style="border-left:6px solid #a68d3f;padding-left:8px">EPショップについて</h2>
 <div id="lastShopBody" style="text-align:left;font-size:14px;line-height:1.9"></div>
 <button onclick="closeLastShopModal()">確認</button>
+</div>
+</div>
+<div id="presetModal" style="display:none" class="epmodal">
+<div class="card"><h2 id="presetTitle" style="border-left:6px solid #a68d3f;padding-left:8px"></h2>
+<div id="presetBody" style="text-align:left;font-size:14px;line-height:1.9"></div>
+<p style="text-align:right;margin-bottom:0"><button class="sub" type="button" onclick="closePresetModal()">閉じる</button></p>
 </div>
 </div>
 <div id="dataImportModal" style="display:none" class="epmodal">
@@ -1298,7 +1313,18 @@ function dbPart(c) {
   return db === "0" ? "" : db.startsWith("-") ? db : "+" + db;
 }
 
+function updDbView() {
+  // セットアップ画面のdb欄: STRとSIZの入力から自動算出して表示する
+  const el = document.getElementById("st_DB");
+  if (!el) return;
+  const str = +((document.getElementById("st_STR") || {}).value || 0);
+  const siz = +((document.getElementById("st_SIZ") || {}).value || 0);
+  const db = dbString(str, siz);
+  el.value = db === "0" ? "±0" : db.startsWith("-") ? db : "+" + db;
+}
+
 function normalDmgExpr(c) {
+  if (c.weapon && c.weapon.custom && !c.weapon.useDb) return c.weapon.dmg;
   return c.weapon.dmg + dbPart(c);
 }
 
@@ -1569,6 +1595,7 @@ function fillSheet(d, src) {
       filled.push(st);
     }
   }
+  updDbView();
   if (d.aid != null) {
     $("st_AID").value = d.aid;
     filled.push("応急手当");
@@ -1889,6 +1916,75 @@ function refreshLoadout() {
 ["slot1", "slot2", "slot3", "weaponSel", "unarmedSel"].forEach((id) =>
   $(id).addEventListener("change", refreshLoadout),
 );
+
+/* ---- 任意の戦闘技能: 「日本刀」「刀」は木刀に連動、それ以外は武器の選択肢に追加 ---- */
+const CX_N = 1;
+function readCustomSkills() {
+  const weapons = {};
+  let katana = null;
+  for (let i = 1; i <= CX_N; i++) {
+    const nameEl = document.getElementById("cx_NAME" + i);
+    if (!nameEl) continue;
+    const name = (nameEl.value || "").trim();
+    if (!name) continue;
+    const val = clamp(+((document.getElementById("cx_VAL" + i) || {}).value || 50), 1, 99);
+    if (name === "日本刀" || name === "刀") {
+      if (!katana) katana = { name, val };
+      continue;
+    }
+    const dn = clamp(+((document.getElementById("cx_DN" + i) || {}).value || 1), 1, 2);
+    const ds = clamp(+((document.getElementById("cx_DS" + i) || {}).value || 4), 1, 10);
+    const useDb = !!((document.getElementById("cx_DB" + i) || {}).checked);
+    weapons["custom" + i] = { name, dmg: dn + "D" + ds, rate: val, custom: true, useDb };
+  }
+  return { weapons, katana };
+}
+function refreshCustomWeaponOptions() {
+  const sel = document.getElementById("weaponSel");
+  if (!sel) return;
+  const cur = sel.value;
+  const { weapons, katana } = readCustomSkills();
+  for (let i = 1; i <= CX_N; i++) {
+    const key = "custom" + i;
+    let opt = sel.querySelector('option[value="' + key + '"]');
+    const w = weapons[key];
+    if (w) {
+      if (!opt) {
+        opt = document.createElement("option");
+        opt.value = key;
+        sel.appendChild(opt);
+      }
+      opt.textContent = `${w.name}（${w.dmg}${w.useDb ? "+db" : ""}／技能${w.rate}%）`;
+    } else if (opt) opt.remove();
+  }
+  const bk = sel.querySelector('option[value="bokuto"]');
+  if (bk)
+    bk.textContent = katana
+      ? `木刀（1D8+db／${katana.name}技能${katana.val}%）`
+      : "木刀（1D8+db／技能50%）";
+  if ([...sel.options].some((o) => o.value === cur)) sel.value = cur;
+  refreshLoadout();
+}
+for (let i = 1; i <= CX_N; i++) {
+  const ds = $("cx_DS" + i);
+  if (ds && !ds.options.length) {
+    for (let v = 1; v <= 10; v++) {
+      const o = document.createElement("option");
+      o.value = String(v);
+      o.textContent = String(v);
+      ds.appendChild(o);
+    }
+    ds.value = "4";
+  }
+  for (const part of ["NAME", "VAL", "DN", "DS", "DB"]) {
+    const el = $("cx_" + part + i);
+    if (el) {
+      el.addEventListener("input", refreshCustomWeaponOptions);
+      el.addEventListener("change", refreshCustomWeaponOptions);
+    }
+  }
+}
+refreshCustomWeaponOptions();
 ["cs_PUNCH", "cs_KICK", "cs_HEAD", "cs_MA", "cs_CLUB"].forEach((id) => {
   $(id).addEventListener("input", refreshLoadout);
   $(id).addEventListener("change", refreshLoadout);
@@ -2220,6 +2316,9 @@ $("startBtn").addEventListener("click", () => {
   const armorCount = slots.filter((x) => x === "clothes").length;
   const unarmedSelVal = $("unarmedSel") ? $("unarmedSel").value : "punch";
   const unarmedKey = { punch: "fist", kick: "kick", head: "headbutt" }[unarmedSelVal] || "fist";
+  const cxw = readCustomSkills();
+  for (let i = 1; i <= 3; i++) delete WEAPONS["custom" + i];
+  Object.assign(WEAPONS, cxw.weapons);
   const player = makeChar(pho, true, stats, name, job, hasWeapon ? $("weaponSel").value : unarmedKey, {
     punch: +($("cs_PUNCH").value || 50),
     kick: +($("cs_KICK").value || 25),
@@ -2227,6 +2326,8 @@ $("startBtn").addEventListener("click", () => {
     martial: +($("cs_MA").value || 1),
     club: +($("cs_CLUB").value || 25),
   });
+  if (hasWeapon && $("weaponSel").value === "bokuto" && cxw.katana)
+    player.weapon = { ...player.weapon, rate: cxw.katana.val };
   player.unarmed = unarmedSelVal; // 武器を持ち込まない場合の戦闘技能（punch/kick/head）。武器持ち込み時は武器が優先され、この選択は通常攻撃に影響しない
   player.armorVal = armorCount;
   if (mode === "continue") {
@@ -2319,8 +2420,8 @@ $("startBtn").addEventListener("click", () => {
    アップロードできる。保存先は localStorage の "whPortraits" で、
    セーブデータ（whSaveV1）とは独立（セーブ削除でも消えない）。
    解決順：アップロードした差分 → アップロードした通常（無い状態は
-   色調フィルタで代用）→ デフォルト絵 portraits/ho<HO>-default.png
-   →（読込失敗時）シルエット。
+   色調フィルタで代用）→ プレイヤーはシルエット／NPCはデフォルト絵
+   portraits/ho<HO>-default.png →（読込失敗時）シルエット。
    ============================================================ */
 const Portraits = (() => {
   const KEY = "whPortraits";
@@ -2368,6 +2469,7 @@ const Portraits = (() => {
     const up = uploads(ho);
     if (state && up[state]) return up[state];
     if (up.normal) return up.normal;
+    if (c.isPlayer) return SILHOUETTE; // プレイヤーは立ち絵未設定ならシルエットにする（ユーザー指定）。NPCは従来通りデフォルト絵
     return `portraits/ho${ho}-default.png`;
   }
   function stateFor(c) {
@@ -2587,7 +2689,7 @@ const Portraits = (() => {
     el.innerHTML = VARIANTS.map((v) => slotHtml("P", dispHo, v)).join("");
     const hd = $("ptPlayerHead");
     if (hd)
-      hd.innerHTML = `<b>あなたの立ち絵（HO${dispHo}用）</b> <span class="small">立ち絵はHOごとに保存されます。通常だけでも大丈夫です（笑顔・真剣は会話等の演出用、負傷・戦闘不能が無い場合は通常画像に色調フィルタをかけて代用します）。</span>`;
+      hd.innerHTML = `<b>あなたの立ち絵（HO${dispHo}用）</b><br><span class="small">立ち絵はHOごとに保存されます。通常だけでも大丈夫です（笑顔・真剣は会話等の演出用、負傷・戦闘不能が無い場合は通常画像に色調フィルタをかけて代用します）。</span>`;
     paintPreviews();
   }
   let npcDraft = {}; // ho -> {name, gender}（再構築で入力を失わないための下書き）
@@ -3022,7 +3124,10 @@ const SoundFX = (() => {
       const chk = document.getElementById("seOnChk" + suf),
         rng = document.getElementById("seVol" + suf);
       if (chk) chk.checked = settings.on;
-      if (rng) rng.value = Math.round(settings.vol * 100);
+      if (rng) {
+        rng.value = Math.round(settings.vol * 100);
+        rng.style.setProperty("--p", Math.round(settings.vol * 100) + "%");
+      }
     }
   }
   function setOn(v) {
@@ -3293,11 +3398,224 @@ $("newGameBtn").addEventListener("click", () => {
   SoundFX.play("story");
   $("titleCard").classList.add("hidden");
   $("setup").classList.remove("hidden");
+  updatePresetLoadBtn();
 });
 $("setupBackBtn").addEventListener("click", () => {
   SoundFX.play("cancel");
   showTitleScreen();
 });
+// db欄はSTR/SIZの入力に連動して自動算出する
+for (const id of ["st_STR", "st_SIZ"]) {
+  const inp = $(id);
+  if (inp) inp.addEventListener("input", updDbView);
+}
+updDbView();
+
+/* ---- 探索者プリセット（最大5人分） ----
+   能力値・技能値・任意技能・立ち絵を localStorage の whPresets に保存する。
+   セーブデータ（whSaveV1）とは独立したキーで、セーブ削除の影響を受けない。 */
+const PRESET_KEY = "whPresets";
+const PRESET_MAX = 5;
+let presetMode = "load";
+let presetNotice = "";
+function loadPresets() {
+  try {
+    const d = JSON.parse(localStorage.getItem(PRESET_KEY) || "null");
+    if (d && Array.isArray(d.list)) return { ever: !!d.ever, list: d.list.filter(Boolean) };
+  } catch (e) {}
+  return { ever: false, list: [] };
+}
+function savePresets(p) {
+  try {
+    localStorage.setItem(PRESET_KEY, JSON.stringify(p));
+  } catch (e) {}
+}
+function hasGameSave() {
+  try {
+    const d = JSON.parse(localStorage.getItem("whSaveV1") || "null");
+    return !!(d && d.flag === "valid");
+  } catch (e) {
+    return false;
+  }
+}
+function updatePresetLoadBtn() {
+  const b = $("presetLoadBtn");
+  if (!b) return;
+  const p = loadPresets();
+  // 一度でもプリセットを作ったことがあるか、プリセットかセーブデータがあれば表示する（セーブが消えても表示は残る）
+  b.style.display = p.list.length || p.ever || hasGameSave() ? "" : "none";
+}
+const presetEsc = (t) => String(t == null ? "" : t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+function capturePreset() {
+  const stats = {};
+  for (const st of STATS) stats[st] = clamp(+$("st_" + st).value || 10, 3, 20);
+  const cxName = ($("cx_NAME1").value || "").trim();
+  const ho = selHO || 3;
+  let portraits = null;
+  try {
+    const up = Portraits.store.byHo[ho];
+    if (up && Object.keys(up).length) portraits = JSON.parse(JSON.stringify(up));
+  } catch (e) {}
+  return {
+    savedAt: new Date().toISOString(),
+    ho,
+    name: $("pName").value || "",
+    job: $("pJob").value || "",
+    stats,
+    aid: clamp(+$("st_AID").value || 30, 1, 99),
+    med: clamp(+$("st_MED").value || 5, 1, 99),
+    combat: {
+      punch: clamp(+$("cs_PUNCH").value || 50, 1, 99),
+      kick: clamp(+$("cs_KICK").value || 25, 1, 99),
+      head: clamp(+$("cs_HEAD").value || 10, 1, 99),
+      martial: clamp(+$("cs_MA").value || 1, 1, 99),
+      club: clamp(+$("cs_CLUB").value || 25, 1, 99),
+    },
+    custom: cxName
+      ? {
+          name: cxName,
+          val: clamp(+$("cx_VAL1").value || 50, 1, 99),
+          dn: clamp(+$("cx_DN1").value || 1, 1, 2),
+          ds: clamp(+$("cx_DS1").value || 4, 1, 10),
+          db: !!$("cx_DB1").checked,
+        }
+      : null,
+    portraits,
+  };
+}
+function applyPreset(p) {
+  const r = document.querySelector('input[name="mode"][value="continue"]');
+  if (r && !r.checked) {
+    r.checked = true;
+    r.dispatchEvent(new Event("change"));
+  }
+  $("pName").value = p.name || "";
+  $("pJob").value = p.job || "";
+  for (const st of STATS) if (p.stats && p.stats[st] != null) $("st_" + st).value = p.stats[st];
+  $("st_AID").value = p.aid != null ? p.aid : 30;
+  $("st_MED").value = p.med != null ? p.med : 5;
+  updDbView();
+  const cb = p.combat || {};
+  $("cs_PUNCH").value = cb.punch != null ? cb.punch : 50;
+  $("cs_KICK").value = cb.kick != null ? cb.kick : 25;
+  $("cs_HEAD").value = cb.head != null ? cb.head : 10;
+  $("cs_MA").value = cb.martial != null ? cb.martial : 1;
+  $("cs_CLUB").value = cb.club != null ? cb.club : 25;
+  refreshLoadout();
+  const cx = p.custom;
+  $("cx_NAME1").value = cx ? cx.name : "";
+  $("cx_VAL1").value = cx ? cx.val : 50;
+  $("cx_DN1").value = cx ? cx.dn : 1;
+  $("cx_DS1").value = cx ? cx.ds : 4;
+  $("cx_DB1").checked = cx ? !!cx.db : true;
+  refreshCustomWeaponOptions();
+  // 立ち絵は、現在選択中のHO（未選択ならプリセット作成時のHO）に反映する
+  const ho = selHO || p.ho || 3;
+  if (p.portraits) {
+    for (const v of ["normal", "smile", "serious", "hurt", "down"]) {
+      if (p.portraits[v]) Portraits.setPortrait(ho, v, p.portraits[v]);
+      else Portraits.clearPortrait(ho, v);
+    }
+    Portraits.onHoSelected();
+  }
+}
+function presetSlotLabel(p) {
+  return `${presetEsc(p.name) || "（名前なし）"}${p.job ? "／" + presetEsc(p.job) : ""}（HO${p.ho}で作成／${p.savedAt ? new Date(p.savedAt).toLocaleString("ja-JP") : ""}）`;
+}
+function renderPresetModal() {
+  const p = loadPresets();
+  $("presetTitle").textContent = presetMode === "save" ? "プリセットに保存" : "プリセットを読み込む";
+  const rows = [];
+  if (presetNotice) rows.push(`<p style="color:var(--yel)">${presetNotice}</p>`);
+  presetNotice = "";
+  for (let i = 0; i < PRESET_MAX; i++) {
+    const pr = p.list[i];
+    if (presetMode === "save") {
+      rows.push(
+        pr
+          ? `<div style="border:1px solid #555;border-radius:6px;padding:6px 10px;margin:6px 0">${presetSlotLabel(pr)} <button class="sub" type="button" onclick="presetSaveTo(${i})">上書きする</button></div>`
+          : `<div style="border:1px dashed #555;border-radius:6px;padding:6px 10px;margin:6px 0">（空き） <button class="sub" type="button" onclick="presetSaveTo(${i})">ここに保存する</button></div>`,
+      );
+    } else {
+      rows.push(
+        pr
+          ? `<div style="border:1px solid #555;border-radius:6px;padding:6px 10px;margin:6px 0">${presetSlotLabel(pr)}<br><button class="sub" type="button" onclick="presetLoadFrom(${i})">読み込む</button> <button class="sub" type="button" onclick="presetAskDelete(${i})">削除する</button></div>`
+          : `<div style="border:1px dashed #555;border-radius:6px;padding:6px 10px;margin:6px 0">（空き）</div>`,
+      );
+    }
+  }
+  rows.push(
+    presetMode === "save"
+      ? `<p class="small">現在の設定（名前・職業・能力値・技能値・任意技能と、選択中のHOの立ち絵）を保存します。</p>`
+      : p.list.length
+        ? `<p class="small">読み込むと、現在の入力欄にプリセットの内容が入ります（立ち絵は選択中のHOに反映されます）。</p>`
+        : `<p class="small">プリセットはまだありません。「プリセットに保存」から作成できます。</p>`,
+  );
+  $("presetBody").innerHTML = rows.join("");
+}
+window.renderPresetModal = renderPresetModal;
+window.openPresetSave = () => {
+  SoundFX.play("select");
+  presetMode = "save";
+  renderPresetModal();
+  $("presetModal").style.display = "flex";
+};
+window.openPresetLoad = () => {
+  SoundFX.play("select");
+  presetMode = "load";
+  renderPresetModal();
+  $("presetModal").style.display = "flex";
+};
+window.closePresetModal = () => {
+  $("presetModal").style.display = "none";
+};
+window.presetSaveTo = (i) => {
+  const p = loadPresets();
+  if (p.list[i]) {
+    SoundFX.play("cancel");
+    $("presetBody").innerHTML = `<p>プリセット「${presetSlotLabel(p.list[i])}」に、現在の設定で上書きしますか？</p><p><button class="sub" type="button" onclick="presetDoSave(${i})">上書きする</button> <button class="sub" type="button" onclick="renderPresetModal()">やめる</button></p>`;
+    return;
+  }
+  presetDoSave(i);
+};
+window.presetDoSave = (i) => {
+  const p = loadPresets();
+  const data = capturePreset();
+  if (i < p.list.length) p.list[i] = data;
+  else p.list.push(data);
+  p.ever = true;
+  savePresets(p);
+  SoundFX.play("save");
+  presetNotice = "保存しました。";
+  updatePresetLoadBtn();
+  renderPresetModal();
+};
+window.presetLoadFrom = (i) => {
+  const p = loadPresets();
+  const pr = p.list[i];
+  if (!pr) return;
+  applyPreset(pr);
+  SoundFX.play("confirm");
+  closePresetModal();
+};
+window.presetAskDelete = (i) => {
+  const p = loadPresets();
+  const pr = p.list[i];
+  if (!pr) return;
+  SoundFX.play("cancel");
+  $("presetTitle").textContent = "プリセットの削除";
+  $("presetBody").innerHTML = `<p>プリセット「${presetSlotLabel(pr)}」を削除しますか？</p><p><button class="sub" type="button" onclick="presetDoDelete(${i})">削除する</button> <button class="sub" type="button" onclick="renderPresetModal()">やめる</button></p>`;
+};
+window.presetDoDelete = (i) => {
+  const p = loadPresets();
+  p.list.splice(i, 1);
+  savePresets(p);
+  SoundFX.play("cancel");
+  presetNotice = "削除しました。";
+  updatePresetLoadBtn();
+  renderPresetModal();
+};
+updatePresetLoadBtn();
 window.resumeSceneText = (data) => {
   if (!data || !data.state) return "";
   if (data.mode === "story" || data.strict === false) {
