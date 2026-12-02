@@ -3570,8 +3570,8 @@ function applyPreset(p) {
   $("cx_DS1").value = cx ? cx.ds : 4;
   $("cx_DB1").checked = cx ? !!cx.db : true;
   refreshCustomWeaponOptions();
-  // 立ち絵は、現在選択中のHO（未選択ならプリセット作成時のHO、それも無ければ立ち絵の保存元HO）に反映する
-  const ho = selHO || p.ho || (p.portraitHo != null ? p.portraitHo : 0);
+  // 立ち絵は、いま表示されている欄（選択中のHO／未選択なら仮置き）に反映する。読み込んだら必ず見えるようにするため
+  const ho = selHO || 0;
   if (p.portraits) {
     for (const v of ["normal", "smile", "serious", "hurt", "down"]) {
       if (p.portraits[v]) Portraits.setPortrait(ho, v, p.portraits[v]);
