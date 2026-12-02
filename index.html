@@ -28,6 +28,12 @@ label{font-size:13px;color:var(--mut)}
 .bar{height:10px;background:#000;border-radius:5px;overflow:hidden;margin:3px 0 7px}
 .bar>i{display:block;height:100%;background:#3ddc5a}.bar.sp>i{background:#3aa0ff}.bar.en>i{background:#ff4040}.bar.oracle>i{background:#b07fe8}
 .bar.hp-danger>i{background:#ff2d2d}
+/* Phase 40: 音量スライダーはブラウザ既定の見た目（両端の白い余白）を消し、トラックを端から端まで敷く */
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;padding:0;height:20px;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:6px;background:#6b5a2a;border-radius:3px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:16px;height:16px;border-radius:50%;background:#e8cf7a;border:1px solid #6b5a2a;margin-top:-5px}
+input[type=range]::-moz-range-track{height:6px;background:#6b5a2a;border-radius:3px}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#e8cf7a;border:1px solid #6b5a2a}
 #enemyView.compact{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 #enemyView.compact .enemy{padding:6px;font-size:12px;line-height:1.45;overflow-wrap:break-word}
 #enemyView.compact .fieldtags{grid-column:1/-1}
@@ -37,14 +43,9 @@ label{font-size:13px;color:var(--mut)}
 #partyView .pslot,#betweenParty .pslot,#mapStatus .pslot{min-width:0;max-width:100%;font-size:12px;padding:2px 7px 2px 5px;gap:4px}
 #partyView .epbadge,#partyView .woundbadge,#betweenParty .epbadge,#betweenParty .woundbadge,#mapStatus .epbadge,#mapStatus .woundbadge{padding:1px 6px;font-size:12px}
 #betweenParty .pt-thumb{width:40px;height:50px;margin-left:5px}
-/* ---- Phase 9n: チュートリアル戦（battleIdx 0）では味方カードを通常戦闘の幅（全員分の1人分）に抑え、HP/SPバーとパッシブ枠の長さを他画面と一致させる ---- */
-#partyView.tutcap{justify-content:center}
-#partyView.tutcap .party{flex:0 0 calc((100% - 18px)/4);max-width:calc((100% - 18px)/4)}
-#partyView.tutcap5 .party{flex:0 0 calc((100% - 24px)/5);max-width:calc((100% - 24px)/5)}
-/* ---- Phase 9v: チュートリアル戦では味方ステータス一覧を中央寄せにする（上記 tutcap の justify-content:center）。2人（HO3＋HO5）のときはカードの間隔を通常の6pxより広め（64px）に開ける。キャップ幅の2枚＋64pxは f=4 で (W-18)/2+64、f=5 で 2(W-24)/5+64 となり、狭い画面（≤640px）でも1行に収まり溢れない。通常戦闘（tutcap なし）は不変 ---- */
-#partyView.tutcap:has(> .party:first-child:nth-last-child(2)){gap:64px}
+/* ---- Phase 40: チュートリアル戦のカード幅キャップ（旧 Phase 9n/9v の tutcap）は撤廃。チュートリアル戦も通常戦闘・作戦タイムと同じ横幅（人数で均等に広がる）にする（ユーザー指定） ---- */
 @media (max-width:640px){
-/* Phase 9r: 狭い画面（スマホ縦持ち等）では味方ステータスを2行まで折り返してよい。基準幅は人数で変える（4人=約48%で2+2／5人=約33%で3+2。行内では均等に広がる）。1〜3枚のときは従来通り1行。チュートリアル戦のカード幅キャップ（tutcap）には触れず、1〜2枚のまま1行に収まる */
+/* Phase 9r: 狭い画面（スマホ縦持ち等）では味方ステータスを2行まで折り返してよい。基準幅は人数で変える（4人=約48%で2+2／5人=約33%で3+2。行内では均等に広がる）。1〜3枚のときは従来通り1行。1〜2枚のチュートリアル戦も含め、人数が少なければ1行のまま均等に広がる */
 #partyView,#betweenParty .grid,#mapStatus .grid{flex-wrap:wrap}
 #partyView .party:first-child:nth-last-child(4),#partyView .party:first-child:nth-last-child(4)~.party,#betweenParty .party:first-child:nth-last-child(4),#betweenParty .party:first-child:nth-last-child(4)~.party,#mapStatus .party:first-child:nth-last-child(4),#mapStatus .party:first-child:nth-last-child(4)~.party{flex:1 1 calc(48% - 6px)}
 #partyView .party:first-child:nth-last-child(5),#partyView .party:first-child:nth-last-child(5)~.party,#betweenParty .party:first-child:nth-last-child(5),#betweenParty .party:first-child:nth-last-child(5)~.party,#mapStatus .party:first-child:nth-last-child(5),#mapStatus .party:first-child:nth-last-child(5)~.party{flex:1 1 calc(33.333% - 6px)}
@@ -182,7 +183,8 @@ img.trailer{width:100%;border-radius:8px;display:block}
 <p class="small" id="titleNote" style="color:#e8b4b4"></p>
 <p class="small">効果音 <label><input type="checkbox" id="seOnChk"> ON</label> 音量 <input type="range" id="seVol" min="0" max="100" style="width:130px;vertical-align:middle"> <button class="sub" type="button" id="seTestBtn">テスト再生</button></p>
 <p class="small">画面の大きさ <select id="zoomSel" onchange="setZoom(this.value)"><option value="100">100%（最大）</option><option value="90">90%</option><option value="80">80%</option><option value="70">70%</option><option value="60">60%</option></select> <span class="small">画面全体を縮小表示します（100%が最大です）</span></p>
-<p class="small">データの持ち運び <button class="sub" type="button" onclick="exportGameData()">書き出す</button> <button class="sub" type="button" onclick="document.getElementById('dataImportFile').click()">読み込む</button><input type="file" id="dataImportFile" accept=".json,application/json" style="display:none" onchange="importGameDataFile(this)"> <span class="small">セーブや記録をファイルにして、別の端末へ移せます</span></p>
+<p class="small">データの持ち運び <button class="sub" type="button" onclick="exportGameData()">書き出す</button> <button class="sub" type="button" onclick="document.getElementById('dataImportFile').click()">読み込む</button><input type="file" id="dataImportFile" accept=".json,application/json" style="display:none" onchange="importGameDataFile(this)"></p>
+<p class="small" style="margin:0 0 6px">セーブや記録をファイルにして、別の端末へ移せます</p>
 <p style="margin-top:16px"><button id="deleteSaveBtn" class="sub" style="display:none" onclick="askDeleteSave()">セーブデータを消す</button></p>
 </div>
 </section>
@@ -502,6 +504,12 @@ img.trailer{width:100%;border-radius:8px;display:block}
 <div class="card"><h2 style="border-left:6px solid #a68d3f;padding-left:8px">読み込み結果</h2>
 <div id="dataResultBody" style="text-align:left;font-size:14px;line-height:1.9"></div>
 <button onclick="closeDataResult()">閉じる</button>
+</div>
+</div>
+<div id="lastShopModal" style="display:none" class="epmodal">
+<div class="card"><h2 style="border-left:6px solid #a68d3f;padding-left:8px">EPショップについて</h2>
+<div id="lastShopBody" style="text-align:left;font-size:14px;line-height:1.9"></div>
+<button onclick="closeLastShopModal()">確認</button>
 </div>
 </div>
 <div id="dataImportModal" style="display:none" class="epmodal">
@@ -2829,11 +2837,48 @@ const SoundFX = (() => {
       noise({ dur: 0.07, vol: 0.22, f0: 600, f1: 200 });
     },
     critical() {
-      // ガラス破砕のような高音の破砕＋重低音の芯
-      [2700, 3500, 4300, 5400].forEach((f, i) => tone({ f0: f, dur: 0.06, type: "sine", vol: 0.16, delay: i * 0.028 }));
-      noise({ dur: 0.1, vol: 0.4, f0: 6000, type: "highpass" });
-      noise({ dur: 0.14, vol: 0.3, f0: 3800, f1: 1500, type: "highpass", delay: 0.04 });
-      tone({ f0: 150, f1: 38, dur: 0.3, type: "sine", vol: 0.8, delay: 0.01 });
+      // クリティカル専用（Phase 40で新規作成）: 駆け上がる金属の残響＋芯のある重低音で「決まった」感を出す
+      [1568, 2093, 2637, 3520].forEach((f, i) => tone({ f0: f, dur: 0.1, type: "square", vol: 0.11, delay: i * 0.032 }));
+      noise({ dur: 0.12, vol: 0.34, f0: 5200, f1: 1800, type: "highpass", delay: 0.01 });
+      tone({ f0: 196, f1: 44, dur: 0.34, type: "sine", vol: 0.85, delay: 0.02 });
+      tone({ f0: 5233, dur: 0.22, type: "sine", vol: 0.1, delay: 0.13 });
+    },
+    fumble() {
+      // ファンブル専用（Phase 40で新規作成）: 空振りの風切りが情けなく落ちていくスライド＋小さな鈍音
+      noise({ dur: 0.16, vol: 0.26, f0: 2400, f1: 500, type: "bandpass" });
+      tone({ f0: 620, f1: 130, dur: 0.3, type: "triangle", vol: 0.3, delay: 0.02 });
+      tone({ f0: 300, f1: 85, dur: 0.2, type: "sine", vol: 0.22, delay: 0.12 });
+    },
+    buyPassive() {
+      // パッシブ購入専用（Phase 41で新規作成）: 小銭が弾むような2連のピング＋きらめき
+      tone({ f0: 1319, dur: 0.09, type: "sine", vol: 0.3 });
+      tone({ f0: 1760, dur: 0.14, type: "sine", vol: 0.3, delay: 0.07 });
+      noise({ dur: 0.1, vol: 0.14, f0: 6000, type: "highpass", delay: 0.05 });
+    },
+    skipPassive() {
+      // パッシブ見送り専用（Phase 41で新規作成）: 静かに下がる小さな音
+      tone({ f0: 520, f1: 240, dur: 0.16, type: "triangle", vol: 0.22 });
+      tone({ f0: 260, f1: 130, dur: 0.12, type: "sine", vol: 0.14, delay: 0.05 });
+    },
+    battleItem() {
+      // 戦闘中のアイテム使用専用（Phase 41で新規作成）: 栓が抜けるポンッという音＋しゅわっとした泡立ち
+      noise({ dur: 0.07, vol: 0.3, f0: 900, f1: 300, type: "lowpass" });
+      tone({ f0: 300, f1: 660, dur: 0.12, type: "sine", vol: 0.24, delay: 0.03 });
+      noise({ dur: 0.14, vol: 0.12, f0: 3000, f1: 5200, type: "bandpass", delay: 0.05 });
+    },
+    special() {
+      // 特殊スキル発動専用（Phase 41で新規作成）: 神秘的な3音のチャイム
+      [1047, 1319, 1568].forEach((f, i) => tone({ f0: f, dur: 0.22, type: "sine", vol: 0.2, delay: i * 0.055 }));
+      noise({ dur: 0.2, vol: 0.08, f0: 5000, type: "highpass", delay: 0.04 });
+    },
+    passive() {
+      // パッシブスキル発動専用（Phase 41で新規作成）: 控えめな金のピング
+      tone({ f0: 1175, dur: 0.12, type: "sine", vol: 0.2 });
+      tone({ f0: 2350, dur: 0.08, type: "sine", vol: 0.07, delay: 0.02 });
+    },
+    playAgain() {
+      // ED後「もう一度遊ぶ」専用（Phase 41で新規作成）: 希望を感じる上昇アルペジオ
+      [523, 659, 784, 1047].forEach((f, i) => tone({ f0: f, dur: 0.16, type: "triangle", vol: 0.22, delay: i * 0.07 }));
     },
     heal() {
       // きらめくアルペジオ（倍音の瞬き付き）
@@ -3427,6 +3472,15 @@ function showDataResult(html, reload, ok) {
   const m = $("dataResultModal");
   if (m) m.style.display = "flex";
 }
+window.closeLastShopModal = () => {
+  SoundFX.play("confirm");
+  const m = $("lastShopModal");
+  if (m) m.style.display = "none";
+};
+window.playAgain = () => {
+  SoundFX.play("playAgain");
+  setTimeout(() => location.reload(), 500);
+};
 window.closeDataResult = () => {
   SoundFX.play("select");
   const m = $("dataResultModal");
@@ -4360,6 +4414,7 @@ function ho5Analyze(c, e, free) {
     `${c.name}のアナライズ${free ? "（同種族のためターン消費なし）" : ""} → ${e.name}：[${r}] vs ${rate}% ${r <= rate ? "成功" : "失敗"}`,
   );
   if (r > rate) return;
+  SoundFX.play("special");
   if (!revealed) {
     S.revealedSpecies[key] = true;
     log(`　${e.baseName || e.name}の情報を開示した！（この種族のHP・SP・DEXが表示されるようになった）`, "notice");
@@ -4400,6 +4455,7 @@ function battleAid(c, t) {
   bumpResult(c, r <= 5, r >= 96, "応急手当");
   if (r <= aidRate) {
     SoundFX.play("heal");
+    if (r <= 5) SoundFX.play("critical");
     const baseHeal = rollExpr("1D3", "0");
     let amt = baseHeal + kitHeal;
     if (r <= 5) amt *= 2;
@@ -4416,6 +4472,7 @@ function battleAid(c, t) {
       "good",
     );
   } else if (r >= 96) {
+    SoundFX.play("fumble");
     const hpFumA = t.hp;
     t.hp = Math.max(1, t.hp - 2);
     resDmg(t, hpFumA - t.hp);
@@ -4522,7 +4579,14 @@ function fieldTags() {
 function fpState() {
   if (!spOn()) return null;
   const v = S.cover && S.cover[2];
-  if (typeof v !== "string" || v.indexOf("fp") !== 0) return null;
+  if (typeof v !== "string" || v.indexOf("fp") !== 0) {
+    // Phase 41（ユーザー指定の確認結果）: 庇う設定が未設定（undefined）のままだとFPは永遠に発動しないため、NPCのHO2は未設定ならファイナルプロテクトをおまかせで構える。プレイヤーが明示した設定（庇わない=0／通常のおまかせ=-1／対象指定）がある場合はそちらを尊重する
+    if (v === undefined || v === null) {
+      const ho2 = S.party && S.party.find((x) => x.ho === 2);
+      if (ho2 && !ho2.isPlayer) return { target: 0 };
+    }
+    return null;
+  }
   const t = v.slice(2);
   const n = t ? +t : 0;
   if (n === 5 && window.ho5On && window.ho5On()) return null;
@@ -4564,7 +4628,7 @@ function fpFire(pc) {
   log(`　ファイナルプロテクト！${ho2.name}が判定不要で${pc.name}を庇う（受けるダメージは半減）`, "good");
   if (pc.isPlayer) S.thankCoverer = 2;
   if (ho2.isPlayer && !pc.isPlayer) S.coveredByPlayer = pc.ho;
-  SoundFX.play("guard");
+  SoundFX.play("special");
   return ho2;
 }
 
@@ -4598,7 +4662,7 @@ function spFire(pc) {
   );
   if (pc.isPlayer) S.thankCoverer = 5;
   if (h5.isPlayer && !pc.isPlayer) S.coveredByPlayer = pc.ho;
-  SoundFX.play("guard");
+  SoundFX.play("special");
   return h5;
 }
 
@@ -4728,6 +4792,7 @@ function pickCoverer(pc, exclude) {
 function doAttackOnEnemy(actor, enemy, rate, dmgExpr, dbDice, label, maType) {
   if (window.Portraits && actor) Portraits.act(actor.ho);
   const teye = actor.ho === 3 && (TEYE || (!actor.isPlayer && npcTeye(actor, enemy)));
+  if (teye) SoundFX.play("special");
   const isMagic = /ジオ|ブフ/.test(label); // ジオ・ブフ系は魔法攻撃、それ以外（通常攻撃・スラッシュ等）は物理攻撃
   const isNormal = /（通常攻撃）$/.test(label);
   const isSkillAtk = actor.skills.some((sk) => sk.name === label);
@@ -4757,6 +4822,7 @@ function doAttackOnEnemy(actor, enemy, rate, dmgExpr, dbDice, label, maType) {
   );
   if (fumble) {
     actor.fallen = true;
+    SoundFX.play("fumble");
     SoundFX.play("fall");
     log(`${actor.name}は転倒した（次の自ターンまで回避不可）。`, "bad");
     return "miss";
@@ -4843,6 +4909,7 @@ async function doAttackOnPC(enemy, pc, atk) {
   );
   if (fumble) {
     enemy.fallen = true;
+    SoundFX.play("fumble");
     SoundFX.play("fall");
     log(`${enemy.name}は転倒した（次の自ターンまで回避不可）。`, "bad");
     return "miss";
@@ -4974,6 +5041,7 @@ async function doAttackOnPC(enemy, pc, atk) {
 function doAoEOnEnemies(actor, targets, rate, dmgExpr, label) {
   if (window.Portraits && actor) Portraits.act(actor.ho);
   const teye = actor.ho === 3 && (TEYE || (!actor.isPlayer && npcTeye(actor, null)));
+  if (teye) SoundFX.play("special");
   const isMagic = /ジオ|ブフ/.test(label);
   const isSkillAtk = actor.skills.some((sk) => sk.name === label);
   let effRate = rate;
@@ -5001,6 +5069,7 @@ function doAoEOnEnemies(actor, targets, rate, dmgExpr, label) {
   );
   if (fumble) {
     actor.fallen = true;
+    SoundFX.play("fumble");
     SoundFX.play("fall");
     log(`${actor.name}は転倒した（次の自ターンまで回避不可）。`, "bad");
     return "miss";
@@ -5069,6 +5138,7 @@ async function doAoEOnPCs(e, targets, atk) {
   );
   if (fumble) {
     e.fallen = true;
+    SoundFX.play("fumble");
     SoundFX.play("fall");
     log(`${e.name}は転倒した（次の自ターンまで回避不可）。`, "bad");
     return { any: false, anyCrit: false, anyDown: false };
@@ -5210,6 +5280,7 @@ function healPartyOnce(actor, targets, expr, label, rate) {
   const { r, hit, crit, fumble } = attackRoll(rate);
   bumpResult(actor, crit, fumble, label);
   if (!hit) {
+    if (fumble) SoundFX.play("fumble");
     log(
       `${actor.name}の${label}（全体回復・一括判定）：[${r}] vs ${rate}% 失敗${fumble ? " ファンブル！" : ""} ― 誰も回復できなかった`,
       "bad",
@@ -5217,6 +5288,7 @@ function healPartyOnce(actor, targets, expr, label, rate) {
     return "miss";
   }
   SoundFX.play("heal");
+  if (crit) SoundFX.play("critical");
   if (window.Portraits) for (const t of targets) Portraits.healFx(t.ho);
   const amt0 = rollExpr(expr, "0");
   const diceTxt = LAST_DICE;
@@ -5241,6 +5313,7 @@ function healPC(actor, target, expr, label, rate) {
   const { r, hit, crit, fumble } = attackRoll(rate);
   bumpResult(actor, crit, fumble, label);
   if (!hit) {
+    if (fumble) SoundFX.play("fumble");
     log(
       `${actor.name}の${label} → ${target.name}：[${r}] vs ${rate}% 失敗${fumble ? " ファンブル！" : ""} ― 回復できなかった`,
       "bad",
@@ -5248,6 +5321,7 @@ function healPC(actor, target, expr, label, rate) {
     return "miss";
   }
   SoundFX.play("heal");
+  if (crit) SoundFX.play("critical");
   if (window.Portraits && target) Portraits.healFx(target.ho);
   const amt0 = rollExpr(expr, "0");
   const diceTxt = LAST_DICE;
@@ -5692,6 +5766,7 @@ $("doActionBtn").addEventListener("click", async () => {
     bumpResult(c, r <= 5, r >= 96, "応急手当");
     if (r <= aidRate) {
       SoundFX.play("heal");
+      if (r <= 5) SoundFX.play("critical");
       const baseHeal = rollExpr("1D3", "0");
       let amt = baseHeal + kitHeal;
       if (r <= 5) amt *= 2;
@@ -5708,6 +5783,7 @@ $("doActionBtn").addEventListener("click", async () => {
         "good",
       );
     } else if (r >= 96) {
+      SoundFX.play("fumble");
       const hpFumP = t.hp;
       t.hp = Math.max(1, t.hp - 2);
       resDmg(t, hpFumP - t.hp);
@@ -5718,19 +5794,19 @@ $("doActionBtn").addEventListener("click", async () => {
       );
     }
   } else if (selAction === "potion") {
-    SoundFX.play("item");
+    SoundFX.play("battleItem");
     S.inv.potion--;
     const t = S.party.find((p) => p.ho === +tv.split(":")[1]);
     t.hp = Math.min(t.hpMax, t.hp + itemBoost(t, 30));
     log(`${c.name}は傷薬を使った → ${t.name} HP${t.hp}/${t.hpMax}`, "good");
   } else if (selAction === "soul") {
-    SoundFX.play("item");
+    SoundFX.play("battleItem");
     S.inv.soul--;
     const t = S.party.find((p) => p.ho === +tv.split(":")[1]);
     t.sp = Math.min(t.spMax, t.sp + itemBoost(t, 20));
     log(`${c.name}はソウルドロップを使った → ${t.name} SP${t.sp}/${t.spMax}`, "good");
   } else if (selAction === "emergency") {
-    SoundFX.play("item");
+    SoundFX.play("battleItem");
     S.inv.emergency--;
     for (const t of aliveParty()) t.hp = Math.min(t.hpMax, t.hp + itemBoost(t, 30));
     log(`緊急傷薬！全員HP30回復`, "good");
@@ -5759,6 +5835,14 @@ $("doActionBtn").addEventListener("click", async () => {
 /* ================= 表示・終了判定 ================= */
 function bar(v, m, cls = "", color) {
   const p = Math.max(0, Math.round((v / m) * 100));
+  if (v > m && m > 0) {
+    // 最大値を超えた分はバーの色を変えて表示する（Phase 41・ユーザー指定）: 通常色が最大値の割合まで、超過分は別色
+    const base =
+      color || (cls.includes("sp") ? "#3aa0ff" : cls.includes("en") ? "#ff4040" : cls.includes("oracle") ? "#b07fe8" : "#3ddc5a");
+    const over = cls.includes("sp") ? "#7ae0ff" : "#ffd94d";
+    const cut = Math.round((m / v) * 100);
+    return `<div class="bar ${cls}"><i style="width:100%;background:linear-gradient(90deg, ${base} 0 ${cut}%, ${over} ${cut}% 100%)"></i></div>`;
+  }
   return `<div class="bar ${cls}"><i style="width:${p}%${color ? ";background:" + color : ""}"></i></div>`;
 }
 function hpTier(c) {
@@ -5784,14 +5868,6 @@ function render() {
   const iv = $("invView");
   if (iv)
     iv.innerHTML = `傷薬 ×<b>${S.inv.potion}</b>（単体HP30回復）／ソウルドロップ ×<b>${S.inv.soul}</b>（単体SP20回復）／応急キット ×<b>${S.inv.kit}</b>（処置+30%・回復+1D3／1個で回復5回分・残り${S.kitLeft}回）／緊急傷薬 ×<b>${S.inv.emergency}</b>（全体HP30回復）／厚手の服：あなた装甲<b>${S.party[0].armorVal || 0}</b>・NPC装甲1`;
-  {
-    const pv = $("partyView");
-    if (pv) {
-      const tut = S.battleIdx === 0;
-      pv.classList.toggle("tutcap",tut);
-      pv.classList.toggle("tutcap5",tut&&window.ho5On());
-    }
-  } // チュートリアル戦だけカード幅を通常戦闘の1人分にキャップする（Phase 9n）
   $("partyView").innerHTML = [...battleMembers()]
     .sort((a, b) => a.ho - b.ho)
     .map(
@@ -5993,9 +6069,10 @@ function openConsult(reason) {
     (isSoloBattle() ? [] : battleMembers())
       .map((c) => {
         const others = battleMembers().filter((o) => o.ho !== c.ho && !(window.ho5On() && o.ho === 5));
+      const fpDef = c.ho === 2 && !c.isPlayer && spOn() && (!S.cover || S.cover[c.ho] === undefined); // 未設定のNPC HO2はFPおまかせが既定（fpStateと表示を一致させる）
         return `<div><label>${c.isPlayer ? "あなた" : c.name}（HO${c.ho}）の庇う対象
 <select id="cover_${c.ho}" onchange="coverSelChange(${c.ho},this.value)">
-<option value="0" ${!S.cover || !S.cover[c.ho] ? "selected" : ""}>庇わない</option>
+<option value="0" ${!S.cover || !S.cover[c.ho] ? (fpDef ? "" : "selected") : ""}>庇わない</option>
 ${
   c.ho === 5
     ? c.spLearned
@@ -6003,7 +6080,7 @@ ${
       : `<option value="0" disabled>セーブプロテクトは未習得（物語の途中で身につきます）</option>`
     : `
 ${c.isPlayer ? "" : `<option value="-1" ${S.cover && +S.cover[c.ho] === -1 ? "selected" : ""}>おまかせ（HP半分以下の味方を自動で庇う）</option>`}
-${c.ho === 2 && spOn() ? `<option value="fp" ${S.cover && S.cover[c.ho] === "fp" ? "selected" : ""} ${S.fpUsed ? "disabled" : ""}>ファイナルプロテクト：おまかせ（大ダメージ・味方が倒れる場面・敵が残り少ない終盤で自動使用／1戦闘1回・判定不要・半減）${S.fpUsed ? " ※使用済み" : ""}</option>${others.map((o) => `<option value="fp${o.ho}" ${S.cover && S.cover[c.ho] === "fp" + o.ho ? "selected" : ""} ${S.fpUsed ? "disabled" : ""}>ファイナルプロテクト：${o.name}（HO${o.ho}）を庇う${S.fpUsed ? " ※使用済み" : ""}</option>`).join("")}` : ""}
+${c.ho === 2 && spOn() ? `<option value="fp" ${S.cover && S.cover[c.ho] === "fp" ? "selected" : fpDef ? "selected" : ""} ${S.fpUsed ? "disabled" : ""}>ファイナルプロテクト：おまかせ（大ダメージ・味方が倒れる場面・敵が残り少ない終盤で自動使用／1戦闘1回・判定不要・半減）${S.fpUsed ? " ※使用済み" : ""}</option>${others.map((o) => `<option value="fp${o.ho}" ${S.cover && S.cover[c.ho] === "fp" + o.ho ? "selected" : ""} ${S.fpUsed ? "disabled" : ""}>ファイナルプロテクト：${o.name}（HO${o.ho}）を庇う${S.fpUsed ? " ※使用済み" : ""}</option>`).join("")}` : ""}
 ${others.map((o) => `<option value="${o.ho}" ${S.cover && +S.cover[c.ho] === o.ho ? "selected" : ""}>${o.name}（HO${o.ho}）を庇う</option>`).join("")}`
 }
 </select></label></div>`;
@@ -6270,6 +6347,7 @@ function potionTarget() {
 function npcItemSupport(c) {
   const low = [...aliveParty()].sort((a, b) => a.hp / a.hpMax - b.hp / b.hpMax)[0];
   if (c.ho !== 1 && S.inv.emergency > 0 && low && low.hp / low.hpMax < 0.6 && emergencyWorth()) {
+    SoundFX.play("battleItem");
     S.inv.emergency--;
     for (const t of aliveParty()) t.hp = Math.min(t.hpMax, t.hp + itemBoost(t, 30));
     log(`${c.name}は緊急傷薬を使った → 全員HP+30（残り緊急傷薬${S.inv.emergency}）`, "good");
@@ -6277,6 +6355,7 @@ function npcItemSupport(c) {
   }
   const pt = potionTarget();
   if (S.inv.potion > 0 && pt) {
+    SoundFX.play("battleItem");
     S.inv.potion--;
     const before = pt.hp;
     pt.hp = Math.min(pt.hpMax, pt.hp + itemBoost(pt, 30));
@@ -6297,6 +6376,7 @@ function npcItemSupport(c) {
       .filter(Boolean)
       .sort((a, b) => a.ratio - b.ratio)[0]; // ソウルドロップは最終決戦（index 13）でのみ使う。それ以外の戦闘ではNPCは絶対に使わない（Phase 13）
     if (needy) {
+      SoundFX.play("battleItem");
       S.inv.soul--;
       const before = needy.t.sp;
       needy.t.sp = Math.min(needy.t.spMax, needy.t.sp + itemBoost(needy.t, 20));
@@ -6330,6 +6410,7 @@ function npcSupport(c) {
     return true;
   }
   if (c.ho === 1 && S.inv.emergency > 0 && low && low.hp / low.hpMax < 0.6 && emergencyWorth()) {
+    SoundFX.play("battleItem");
     S.inv.emergency--;
     for (const t of aliveParty()) t.hp = Math.min(t.hpMax, t.hp + itemBoost(t, 30));
     log(`${c.name}は緊急傷薬を使った → 全員HP+30（残り緊急傷薬${S.inv.emergency}）`, "good");
@@ -6703,7 +6784,7 @@ function doNPCAction(c) {
     return npcNormal();
   }
   if (plan === "hpnormal") {
-    if (aoe && aoe.cost.hp && es.length >= 3 && c.hp > skillHpCost(c, aoe) + 2) {
+    if (aoe && aoe.cost.hp && es.length >= 2 && c.hp >= skillHpCost(c, aoe) + 1) {
       payHpCost(c, aoe);
       const miss = doAoEOnEnemies(c, [...es], aoe.rate, aoe.dmg, aoe.name) === "miss";
       return miss ? "⚠イレギュラー：全体攻撃が外れた敵がいる。方針の見直しを。" : null;
@@ -6718,12 +6799,13 @@ function doNPCAction(c) {
     const avg = avgExpr(aoe.dmg);
     return es.filter((e) => e.hp <= Math.max(0, avg - (e.armor || 0))).length >= 2;
   };
-  if (plan === "aoe" && aoe) {
+  if (plan === "aoe" && aoe && es.length >= 2) {
+    // Phase 41追補2（ユーザー指定）: 個別「全体攻撃」でも敵が1体だけなら全体攻撃は使わず、下の単体攻撃フロー（単体スキル→スラッシュ→通常攻撃）に切り替える
     if (c.ho === 3 && es.length <= 2 && !ho3AoeException()) {
       if (slash && c.hp > skillHpCost(c, slash) + 2) return npcSlash();
       return npcNormal();
     }
-    if ((aoe.cost.hp && c.hp > skillHpCost(c, aoe) + 2) || (aoe.cost.sp && c.sp >= skillSpCost(c, aoe))) {
+    if ((aoe.cost.hp && c.hp >= skillHpCost(c, aoe) + 1) || (aoe.cost.sp && c.sp >= skillSpCost(c, aoe))) {
       if (aoe.cost.hp) payHpCost(c, aoe);
       if (aoe.cost.sp) paySpCost(c, aoe);
       const miss = doAoEOnEnemies(c, [...es], aoe.rate, aoe.dmg, aoe.name) === "miss";
@@ -6734,16 +6816,17 @@ function doNPCAction(c) {
     return npcNormal();
   }
   if (ord === "hponly") {
-    if (slash && c.hp > skillHpCost(c, slash) + 2) return npcSlash();
-    if (aoe && aoe.cost.hp && c.hp > skillHpCost(c, aoe) + 2) {
+    // Phase 41追補（ユーザー報告）: 全体指示「HP消費攻撃」では、敵が2体以上なら単体のスラッシュより先にHPコスト全体攻撃（疾風斬）を使う。従来はスラッシュが先に判定されて常時そちらに流れるため、全体攻撃の分岐に永遠に届かなかった
+    if (aoe && aoe.cost.hp && es.length >= 2 && c.hp >= skillHpCost(c, aoe) + 1) {
       payHpCost(c, aoe);
       const miss = doAoEOnEnemies(c, [...es], aoe.rate, aoe.dmg, aoe.name) === "miss";
       return miss ? "⚠イレギュラー：全体攻撃が外れた敵がいる。方針の見直しを。" : null;
     }
+    if (slash && c.hp > skillHpCost(c, slash) + 2) return npcSlash();
     return npcNormal();
   }
   if (ord === "hpnormal") {
-    if (aoe && aoe.cost.hp && es.length >= 3 && c.hp > skillHpCost(c, aoe) + 2) {
+    if (aoe && aoe.cost.hp && es.length >= 2 && c.hp >= skillHpCost(c, aoe) + 1) {
       payHpCost(c, aoe);
       const miss = doAoEOnEnemies(c, [...es], aoe.rate, aoe.dmg, aoe.name) === "miss";
       return miss ? "⚠イレギュラー：全体攻撃が外れた敵がいる。方針の見直しを。" : null;
@@ -6756,7 +6839,7 @@ function doNPCAction(c) {
     if (
       aoe &&
       es.length >= 2 &&
-      ((aoe.cost.hp && c.hp > skillHpCost(c, aoe) + 2) || (aoe.cost.sp && c.sp >= skillSpCost(c, aoe)))
+      ((aoe.cost.hp && c.hp >= skillHpCost(c, aoe) + 1) || (aoe.cost.sp && c.sp >= skillSpCost(c, aoe)))
     ) {
       if (aoe.cost.hp) payHpCost(c, aoe);
       if (aoe.cost.sp) paySpCost(c, aoe);
@@ -6773,7 +6856,7 @@ function doNPCAction(c) {
   }
   if (
     aoe &&
-    es.length >= 3 &&
+    (es.length >= 3 || (aoe.cost.hp && es.length >= 2)) &&
     ((aoe.cost.hp && c.hp > skillHpCost(c, aoe) + 10) || (aoe.cost.sp && c.sp >= skillSpCost(c, aoe)))
   ) {
     if (aoe.cost.hp) payHpCost(c, aoe);
@@ -6807,6 +6890,12 @@ function doNPCAction(c) {
     paySpCost(c, single);
     const res = doAttackOnEnemy(c, target, single.rate, single.dmg, "0", single.name);
     return res === "miss" ? "⚠イレギュラー：スキルが外れた。次の方針を相談してください。" : null;
+  }
+  // Phase 41追補2（ユーザー指定）: 攻撃重視では、HPがコスト+1以上（疾風斬なら7以上）残っていれば、単体攻撃より全体攻撃を優先する
+  if (plan === "attack" && aoe && aoe.cost.hp && es.length >= 2 && c.hp >= skillHpCost(c, aoe) + 1) {
+    payHpCost(c, aoe);
+    const miss = doAoEOnEnemies(c, [...es], aoe.rate, aoe.dmg, aoe.name) === "miss";
+    return miss ? "⚠イレギュラー：全体攻撃が外れた敵がいる。方針の見直しを。" : null;
   }
   if (plan === "attack" && slash && c.hp > skillHpCost(c, slash) + 5) {
     payHpCost(c, slash);
@@ -7067,7 +7156,7 @@ function chatAdvice(q) {
       });
   }
   const aoeSk = me.skills.find((sk) => sk.scope === "allEnemies" && sk.dmg);
-  if (aoeSk && es.length >= 3) {
+  if (aoeSk && (es.length >= 3 || (aoeSk.cost && aoeSk.cost.hp && es.length >= 2))) {
     const c = aoeSk.cost || {};
     if ((!c.sp || me.sp >= skillSpCost(me, aoeSk)) && (!c.hp || me.hp > skillHpCost(me, aoeSk) + 2))
       cand.push({ key: "aoe", act: `${aoeSk.name}で全体攻撃する`, why: `敵が${es.length}体いる` });
@@ -7496,6 +7585,21 @@ function showBetween(kind, extra) {
     deleteSave();
   $("game").classList.add("hidden");
   $("between").classList.remove("hidden");
+  if (S.showLastShopModal) {
+    S.showLastShopModal = false;
+    const planList = S.lastShopPlan || [];
+    const b = $("lastShopBody");
+    if (b)
+      b.innerHTML =
+        `<div>この先はEPショップを利用できる機会がなさそうです。利用できるのは今回が最後になるので、EPが残っているなら今のうちにパッシブスキルを購入しておきましょう。</div>` +
+        (planList.length
+          ? `<div style="margin-top:8px"><b>NPCの購入予定</b></div>` +
+            planList.map((x) => `<div>・${x}</div>`).join("") +
+            `<div style="margin-top:8px">購入するかどうかは、EPショップの「NPC購入のお知らせ」で1件ずつ選んでください。見送った場合に、別のものを購入させたいときは、EPショップの相談から行ってください。</div>`
+          : `<div style="margin-top:8px">NPCの購入予定はありません。</div>`);
+    const lm = $("lastShopModal");
+    if (lm) lm.style.display = "flex";
+  }
   const t = $("betweenTitle"),
     x = $("betweenText"),
     btns = $("betweenBtns");
@@ -7547,7 +7651,7 @@ ${S.recLog && S.recLog.length ? `<div class="log" id="recLogView" style="height:
         ? "<br><b>【お遊びスキル解放】</b>次回の開始前画面で「お遊びスキルを実装する」を選べるようになりました。"
         : "") +
       resultHtml();
-    btns.innerHTML = `<button onclick="location.reload()">もう一度遊ぶ</button>`;
+    btns.innerHTML = `<button onclick="playAgain()">もう一度遊ぶ</button>`;
     return;
   }
   if (kind === "endB" && window.ho5On()) {
@@ -7561,7 +7665,7 @@ ${S.recLog && S.recLog.length ? `<div class="log" id="recLogView" style="height:
     x.innerHTML =
       `「これで最後のとどめだぁ！」――奴の最後の攻撃が迫る。もう体力もない。終わったと思って目を閉じる。死を受け入れる態勢に入る。……しかし、いくら待ってもその攻撃は来ない。<br>目を開けると、そこには探索者たちに宿っていたペルソナ五体が、必死に攻撃を食い止めてくれていた。「主殿、無事ですか！　我々には探索者様一人しか救えない。不甲斐ないが、それでも我々は我々のできることをするまで。さあ、ここは任せて主殿は逃げてください！」<br>${svNames}は踵を返し、走り出した。安田のところに辿り着くか着かないかといったところで、突然爆発が起きる。爆風に吹き飛ばされ、そのまま意識を失った。<br>次に目が覚めると、そこは病院の個室だった。隣には安田が眠っている。しかし、共に戦った${lost ? ` ${lost} ` : "仲間たち"}の姿はどこにもない。医者の話では、二人は屋上で倒れているところを発見され、運び込まれてから三日が経っているという。屋上には二人しかおらず、代わりにメモのようなものが落ちていた――「こいつらを頂く代わりに、こちらはもう事件を起こさないと約束しよう、安心したまえ」。例の事件は、その後新たな被害者を出していない。<br>探索者の友人は無事なようだが、共に戦った人たちがもう近くにいないという、受け入れがたい事実が心を蝕んでいく。心の中の何かがなくなったような、大切な物を失くしてしまったような喪失感を抱きながら、${svNames}はまた日常へと戻っていくのであった。<br><b>二人生還、三人ロストにてシナリオクリアです。お疲れ様でした。</b>` +
       resultHtml();
-    btns.innerHTML = `<button onclick="location.reload()">もう一度遊ぶ</button>`;
+    btns.innerHTML = `<button onclick="playAgain()">もう一度遊ぶ</button>`;
     return;
   }
   if (kind === "endB") {
@@ -7574,7 +7678,7 @@ ${S.recLog && S.recLog.length ? `<div class="log" id="recLogView" style="height:
     x.innerHTML =
       `「これで最後のとどめだぁ！」――奴の最後の攻撃が迫る。もう体力もない。終わったと思って目を閉じる。死を受け入れる態勢に入る。……しかし、いくら待ってもその攻撃は来ない。<br>目を開けると、そこには探索者たちに宿っていたペルソナ四体が、必死に攻撃を食い止めてくれていた。「主殿、無事ですか！　我々には探索者様一人しか救えない。不甲斐ないが、それでも我々は我々のできることをするまで。さあ、ここは任せて主殿は逃げてください！」<br>${sv ? sv.name : "探索者"}は踵を返し、走り出した。安田のところに辿り着くか着かないかといったところで、突然爆発が起きる。爆風に吹き飛ばされ、そのまま意識を失った。<br>次に目が覚めると、そこは病院の個室だった。隣には安田が眠っている。しかし、共に戦った${lost ? ` ${lost} ` : "仲間たち"}の姿はどこにもない。医者の話では、二人は屋上で倒れているところを発見され、運び込まれてから三日が経っているという。屋上には二人しかおらず、代わりにメモのようなものが落ちていた――「こいつらを頂く代わりに、こちらはもう事件を起こさないと約束しよう、安心したまえ」。例の事件は、その後新たな被害者を出していない。<br>探索者の友人は無事なようだが、共に戦った人たちがもう近くにいないという、受け入れがたい事実が心を蝕んでいく。心の中の何かがなくなったような、大切な物を失くしてしまったような喪失感を抱きながら、${sv ? sv.name : "探索者"}はまた日常へと戻っていくのであった。<br><b>一人生還、三人ロストにてシナリオクリアです。お疲れ様でした。</b>` +
       resultHtml();
-    btns.innerHTML = `<button onclick="location.reload()">もう一度遊ぶ</button>`;
+    btns.innerHTML = `<button onclick="playAgain()">もう一度遊ぶ</button>`;
     return;
   }
   if (kind === "endC") {
@@ -7583,7 +7687,7 @@ ${S.recLog && S.recLog.length ? `<div class="log" id="recLogView" style="height:
     x.innerHTML =
       `ああ、やっぱり仲間と一緒に来ればよかった。そう思いながら${ho3c ? ho3c.name : "HO3"}は倒れる。意識がなくなっていく中、ふとこんな声が聞こえた。<br>「あーあ、お前が出しゃばりなんてしなければ生きて帰れたかもしれないのに……残念だよ。つまらないの。でも、これからも人を巻き込んでいけば面白いだろうし、永久的にこの事件が解決することはないだろうね。じゃ、またね」<br>そんな声をよそに、意識が消えていく。自身の命が消えていくことが分かる。<br>――一方その頃、現実世界では警察の対応に追われていた。集団で、しかも警察がいたにも関わらず人が亡くなっているところから、全員共犯と疑われるも、証拠が見当たらないため、そのまま釈放される。そして次の日、同じ場所で死体の状態で発見される${ho3c ? ho3c.name : "HO3"}の姿があった。謎は解かれず、迷宮入りとなった。探索者たちの友人も、いなくなった場所で死体として発見される。事件はまだ、続いている。<br><b>三人生還、一人ロストにてシナリオクリアです。お疲れ様でした。</b>` +
       resultHtml();
-    btns.innerHTML = `<button onclick="location.reload()">もう一度遊ぶ</button>`;
+    btns.innerHTML = `<button onclick="playAgain()">もう一度遊ぶ</button>`;
     return;
   }
   if (kind === "endD") {
@@ -7591,7 +7695,7 @@ ${S.recLog && S.recLog.length ? `<div class="log" id="recLogView" style="height:
     x.innerHTML =
       `探索者たちは事件から逃げることを選択した。この選択もまた人の選択であり、誰も恨むことができない。ただ確実に言えるのは、事件が解かれることはないという事実だけ。<br>あれから警察の対応に追われていた。集団で、しかも警察がいたにも関わらず人が亡くなっているところから、全員共犯と疑われるも、証拠が見当たらないため、そのまま釈放される。探索者たちの友人も、いなくなった場所で死体として発見された。この事件は一生解かれることがないのかもしれない。一生犠牲者を少しずつ少しずつ出していき、最終的には……考えたくもない結末が私たちを待っている。そんな気がしてならない。<br>これは事件から逃げた罪なのだろうか。次は自分かもしれないという恐怖を抱きながら、今日もまた探索者たちは生きていく。<br><b>全員生還にてシナリオクリアです。お疲れ様でした。</b>` +
       resultHtml();
-    btns.innerHTML = `<button onclick="location.reload()">もう一度遊ぶ</button>`;
+    btns.innerHTML = `<button onclick="playAgain()">もう一度遊ぶ</button>`;
     return;
   }
   t.textContent = "戦闘終了 ― 作戦タイム";
@@ -7901,6 +8005,7 @@ function passiveRequestBuy(n, name) {
   if (!inPool) return { kind: "ng", msg: `『${name}』は${n.name}にはお願いできません。` };
   if ((n.ep || 0) >= d.price) {
     buyPassiveFor(n, d);
+    SoundFX.play("buyPassive");
     return { kind: "buy", msg: `お願いを受けて、${n.name}が『${name}』を購入しました（${n.name}のEP残り${n.ep}）。` };
   }
   const set = ownPolSet(n);
@@ -8169,6 +8274,7 @@ window.confirmShop = () => {
   const d = passiveDef(m.name);
   if (m.type === "buy") {
     buyPassiveFor(c, d);
+    SoundFX.play("buyPassive");
     S.recLog.push(`パッシブスキル『${d.name}』を購入（EP残り${c.ep}）`);
   } else if (m.type === "discard") {
     const rf = discardPassiveFor(c, d.name);
@@ -8186,6 +8292,7 @@ window.confirmShopReplace = (discardName) => {
   const d = passiveDef(m.name);
   const rf = discardPassiveFor(c, discardName);
   buyPassiveFor(c, d);
+  SoundFX.play("buyPassive");
   S.shopConfirm = null;
   S.recLog.push(`『${discardName}』を破棄${rf ? `（EP+${rf}払い戻し）` : ""}して『${d.name}』を購入（EP残り${c.ep}）`);
   showBetween("next", "");
@@ -8500,6 +8607,7 @@ function paidAnalyze(c, e) {
     `${c.name}のアナライズ！${e.name}の情報を分析した。以後この戦闘中、${e.name}からの攻撃を全員が2倍の確率で回避できる`,
     "good",
   );
+  SoundFX.play("special");
 }
 
 function freeAnalyze(idx) {
@@ -8511,6 +8619,7 @@ function freeAnalyze(idx) {
   analyzeDrain(c, e);
   S.freeAnUsed = true;
   log(`${c.name}のアナライズ（同種族のためターン消費なし）：${e.name}を分析した（回避2倍の対象に追加）`, "good");
+  SoundFX.play("special");
   render();
   showPlayerAction(c);
 }
@@ -8571,6 +8680,7 @@ function declareOracle(c) {
   c.oracleDeclared = true;
   c.noDodge = true;
   log(`${c.name}はオラクルを宣言した！次の自ターンに発動する（宣言中と発動ターンは行動も回避もできない）`, "sys");
+  SoundFX.play("special");
 }
 
 function oracleClass(idx, spent) {
@@ -8684,6 +8794,7 @@ async function fireOracle(c) {
     idx = S.oracleFixed;
     log(`${c.name}のオラクルが発動する…！（デバッグ：効果${idx}に固定中）`, "sys");
   } else log(`${c.name}のオラクルが発動する…！ [${die}]`, "sys");
+  SoundFX.play("special");
   let payments = 0;
   let pool = [idx]; // 引いた啓示のプール（支払うたびに2つ増える。最大5つ）
   if (hasP(c, "天命回帰")) pool.push(digitSum(rnd(100))); // 天命回帰：最初から1回分多く引ける
@@ -8940,19 +9051,34 @@ async function oracleDistribute(c) {
       spPool -= n;
     }
   };
+  // 自動配分（Phase 41・ユーザー指定）: 均等割りではなく、まず不足している人に多めに振る（不足が大きい順に、最大値まで5点ずつ）。全員が最大値以上になっても余る場合は、HPは最大HP・SPは最大SPが低い順に1点ずつ均等に振る（最大値を超えて増える）
+  const autoDist = () => {
+    const members = aliveParty();
+    const pour = (kind) => {
+      const get = kind === "hp" ? (t) => t.hp : (t) => t.sp;
+      const max = kind === "hp" ? (t) => t.hpMax : (t) => t.spMax;
+      const pool = () => (kind === "hp" ? hpPool : spPool);
+      let guard = 0;
+      while (pool() > 0 && guard++ < 100) {
+        const t = members
+          .filter((x) => get(x) < max(x))
+          .sort((a, b) => max(b) - get(b) - (max(a) - get(a)) || a.ho - b.ho)[0];
+        if (!t) break;
+        apply(t, kind, Math.min(5, max(t) - get(t), pool()));
+      }
+      const order = [...members].sort((a, b) => max(a) - max(b) || a.ho - b.ho);
+      let i = 0;
+      guard = 0;
+      while (pool() > 0 && order.length && guard++ < 100) {
+        apply(order[i % order.length], kind, 1);
+        i++;
+      }
+    };
+    pour("hp");
+    pour("sp");
+  };
   if (!c.isPlayer) {
-    // NPCは自動配分: HPは割合の低い順、SPは残量の少ない順に5点ずつ
-    let guard = 0;
-    while ((hpPool > 0 || spPool > 0) && guard++ < 40) {
-      if (hpPool > 0) {
-        const t = [...aliveParty()].sort((a, b) => a.hp / a.hpMax - b.hp / b.hpMax)[0];
-        if (t) apply(t, "hp", 5);
-      }
-      if (spPool > 0) {
-        const t = [...aliveParty()].sort((a, b) => a.sp - b.sp)[0];
-        if (t) apply(t, "sp", 5);
-      }
-    }
+    autoDist();
     log(`オラクル：HP40点とSP40点を仲間で分け合った！`, "good");
     return;
   }
@@ -8982,17 +9108,7 @@ async function oracleDistribute(c) {
       renderPanel();
     };
     window._oraAuto = () => {
-      let guard = 0;
-      while ((hpPool > 0 || spPool > 0) && guard++ < 40) {
-        if (hpPool > 0) {
-          const t = [...aliveParty()].sort((a, b) => a.hp / a.hpMax - b.hp / b.hpMax)[0];
-          if (t) apply(t, "hp", 5);
-        }
-        if (spPool > 0) {
-          const t = [...aliveParty()].sort((a, b) => a.sp - b.sp)[0];
-          if (t) apply(t, "sp", 5);
-        }
-      }
+      autoDist();
       renderPanel();
     };
     renderPanel();
@@ -9792,6 +9908,7 @@ window.npcBuyOne = (ho, name) => {
   const d = passiveDef(name);
   if (c && d && c.passives.length < 2 && !c.passives.includes(name) && (c.ep || 0) >= d.price) {
     buyPassiveFor(c, d);
+    SoundFX.play("buyPassive");
     const bslot = typeof plan[i].slot === "number" ? plan[i].slot : Math.max(0, c.passives.length - 1);
     c["npcSkip_" + (bslot === 0 ? "s1" : "s2")] = [];
     S.recLog.push(`${c.name}がパッシブスキル『${d.name}』を習得（EP残り${c.ep}）`);
@@ -9805,6 +9922,7 @@ window.npcSkipOne = (ho, name) => {
   const plan = S.pendingNpcBuys || [];
   const i = plan.findIndex((q) => q.ho === ho && q.name === name);
   if (i < 0) return;
+  SoundFX.play("skipPassive");
   const c = S.party.find((x) => x.ho === ho);
   const skipped = plan[i];
   S.recLog.push(`${c ? c.name : ""}の『${name}』の購入は見送られました`);
@@ -9977,6 +10095,7 @@ function resHeal(c, amt) {
 function resPassive(c, name) {
   const r = resRec(c);
   if (!r) return;
+  SoundFX.play("passive"); // パッシブ発動音（Phase 41）: 発動の記録と同時に鳴らす
   if (!r.passives) r.passives = {};
   r.passives[name] = (r.passives[name] || 0) + 1;
 }
@@ -10227,7 +10346,19 @@ function battleWon() {
     }
     {
       const plan = planNpcBuys();
-      if (plan.length) {
+      if (S.battleIdx === 12 && passivesOn()) {
+        // 304号室クリア後（Phase 41・ユーザー指定／追補で確認フローに変更）: EPショップを使えるのはこの作戦タイムが最後になるため、購入予定を案内モーダルで示し、購入するかどうかは通常の承認フロー（NPC購入のお知らせ）で確認してもらう。自動では購入しない
+        if (plan.length) {
+          S.pendingNpcBuys = plan;
+          S.npcSkipMemo = {};
+          loot.push(`NPCがパッシブスキルの購入を希望しています（作戦タイムのEPショップで確認してください）`);
+        }
+        S.lastShopPlan = plan.map((q) => {
+          const n = S.party.find((x) => x.ho === q.ho);
+          return `${n ? n.name : ""}：『${q.name}』（${q.price}EP）`;
+        });
+        S.showLastShopModal = true;
+      } else if (plan.length) {
         S.pendingNpcBuys = plan;
         S.npcSkipMemo = {};
         loot.push(`NPCがパッシブスキルの購入を希望しています（作戦タイムのEPショップで確認してください）`);
