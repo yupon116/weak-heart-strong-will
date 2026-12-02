@@ -257,15 +257,21 @@ img.trailer{width:100%;border-radius:8px;display:block}
 </div>
 
 <div class="card"><h2>立ち絵（任意）</h2>
-<p class="small">探索者の立ち絵を設定できます。設定しなくても、HOごとのデフォルト立ち絵が表示されます。画像はこの端末内（ブラウザの保存領域）にのみ保存され、セーブデータとは別に保持されます（セーブが消えても立ち絵は残ります）。</p>
+<p class="small">探索者の立ち絵を設定できます。設定しなくても、HOごとのデフォルト立ち絵が表示されます。画像はセーブデータと一緒に保存されます（はじめから始め直すと消えます。残したい場合は、下のプリセットに保存してください）。</p>
 <div id="ptPlayerHead"></div>
 <div id="ptPlayerSlots"></div>
 <div style="border-top:1px dashed #555;margin-top:12px;padding-top:10px">
 <b>NPCの設定</b><br>
 <label><input type="radio" name="npcPattern" value="A" checked> （A）プロトタイプの名前をそのまま使う</label><br>
 <label><input type="radio" name="npcPattern" value="B"> （B）任意に決める（名前・性別・立ち絵をNPCごとに設定）</label>
-<div id="npcCustomBox" class="hidden" style="margin-top:8px"><div id="npcCustomRows"></div>
-<p class="small">名前は（A）の名前があらかじめ入っています。書き換えた名前・性別がゲーム開始時にNPCへ反映されます。立ち絵はHOごとに保存され、あなたの立ち絵と同じ仕組みで表示されます。</p></div>
+<div id="npcCustomBox" class="hidden" style="margin-top:8px">
+<div style="margin-bottom:8px">
+<button class="sub" type="button" id="npcPresetSaveBtn" onclick="openNpcPresetSave()">NPCプリセットに保存</button>
+<button class="sub" type="button" id="npcPresetLoadBtn" onclick="openNpcPresetLoad()" style="display:none">NPCプリセットを読み込む</button>
+<span class="small">NPCの設定（名前・性別・立ち絵）を最大5件まで保存して、次回から呼び出せます。NPCプリセットはセーブデータとは別に保存されます。</span>
+</div>
+<div id="npcCustomRows"></div>
+<p class="small">名前は（A）の名前があらかじめ入っています。書き換えた名前・性別がゲーム開始時にNPCへ反映されます。立ち絵は、あなたの立ち絵と同じくセーブデータと一緒に保存されます。</p></div>
 </div>
 <p class="small" id="portraitNotice" style="color:#e8b4b4"></p>
 </div>
@@ -2379,6 +2385,7 @@ $("startBtn").addEventListener("click", () => {
     logSegments: [],
     story: null,
     revealedSpecies: {},
+    portraits: JSON.parse(JSON.stringify((Portraits.store && Portraits.store.byHo) || {})),
   };
   // 庇う確認の既定は "auto"（S.guardPromptMode 未設定時）。プレイヤーがHO5でセーブプロテクトを習得した時だけ applySpGuardDefault() が "always" に切り替える
   applyRulesHtml();
@@ -2417,8 +2424,10 @@ $("startBtn").addEventListener("click", () => {
 /* ============================================================
    SECTION 4: PORTRAITS （立ち絵）
    立ち絵は HO ごとに、状態差分（通常／笑顔／真剣／負傷／戦闘不能）を
-   アップロードできる。保存先は localStorage の "whPortraits" で、
-   セーブデータ（whSaveV1）とは独立（セーブ削除でも消えない）。
+   アップロードできる。保存はセーブデータに紐づける（ユーザー指定）:
+   開始時に S.portraits へ取り込み、whSaveV1 と一緒に保存・復元される。
+   単独の永続化はしない（はじめから始め直すと消える。残したい場合は
+   探索者プリセット／NPCプリセットに保存する）。
    解決順：アップロードした差分 → アップロードした通常（無い状態は
    色調フィルタで代用）→ プレイヤーはシルエット／NPCはデフォルト絵
    portraits/ho<HO>-default.png →（読込失敗時）シルエット。
@@ -2438,24 +2447,9 @@ const Portraits = (() => {
       `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="240" viewBox="0 0 200 240"><rect width="200" height="240" fill="#10182b"/><circle cx="100" cy="80" r="40" fill="#44507a"/><path d="M100 128c-44 0-74 26-80 66l-4 46h168l-4-46c-6-40-36-66-80-66z" fill="#44507a"/></svg>`,
     );
   let store = { byHo: {} };
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (raw) {
-      const d = JSON.parse(raw);
-      if (d && d.byHo && typeof d.byHo === "object") store = d;
-    }
-  } catch (e) {}
   function persist() {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(store));
-      return true;
-    } catch (e) {
-      const n = $("portraitNotice");
-      if (n)
-        n.textContent =
-          "※立ち絵を保存領域に保存できませんでした（容量上限の可能性があります）。このセッション中は表示されますが、ページを再読み込みすると消えます。";
-      return false;
-    }
+    // セーブデータに紐づけて保存するモデルでは、立ち絵単独の永続化は行わない（開始時に S.portraits へ取り込まれる）
+    return true;
   }
   function uploads(ho) {
     return store.byHo[ho] || {};
@@ -2702,7 +2696,9 @@ const Portraits = (() => {
     el.innerHTML = VARIANTS.map((v) => slotHtml("P", dispHo, v)).join("");
     const hd = $("ptPlayerHead");
     if (hd)
-      hd.innerHTML = `<b>あなたの立ち絵（HO${dispHo}用）</b><br><span class="small">立ち絵はHOごとに保存されます。通常だけでも大丈夫です（笑顔・真剣は会話等の演出用、負傷・戦闘不能が無い場合は通常画像に色調フィルタをかけて代用します）。</span>`;
+      hd.innerHTML =
+        `<b>あなたの立ち絵（${selHO ? `HO${dispHo}用` : "HO未選択"}）</b><br><span class="small">立ち絵はセーブデータと一緒に保存されます。通常だけでも大丈夫です（笑顔・真剣は会話等の演出用、負傷・戦闘不能が無い場合は通常画像に色調フィルタをかけて代用します）。</span>` +
+        (selHO ? "" : `<br><span class="small">※HOを選ぶまでは、立ち絵欄はHO3用として表示・保存されます。</span>`);
     paintPreviews();
   }
   let npcDraft = {}; // ho -> {name, gender}（再構築で入力を失わないための下書き）
@@ -3392,6 +3388,7 @@ window.loadSaveGame = () => {
   for (const k of ["SPECIAL", "FUN", "PASSIVE", "REFUND", "NPCPOLMODE", "NPCPOLSET", "NPCPOLEACHSET", "HO5"])
     if (k in g) window[k] = g[k];
   S = data.state;
+  Portraits.store.byHo = S.portraits ? JSON.parse(JSON.stringify(S.portraits)) : {};
   if (!Array.isArray(S.enemies)) S.enemies = [];
   if (!Array.isArray(S.queue)) S.queue = [];
   if (!S.revealedSpecies) S.revealedSpecies = {};
@@ -3411,7 +3408,10 @@ $("newGameBtn").addEventListener("click", () => {
   SoundFX.play("story");
   $("titleCard").classList.add("hidden");
   $("setup").classList.remove("hidden");
+  Portraits.store.byHo = {};
+  Portraits.onHoSelected();
   updatePresetLoadBtn();
+  updateNpcPresetLoadBtn();
 });
 $("setupBackBtn").addEventListener("click", () => {
   SoundFX.play("cancel");
@@ -3428,8 +3428,10 @@ updDbView();
    能力値・技能値・任意技能・立ち絵を localStorage の whPresets に保存する。
    セーブデータ（whSaveV1）とは独立したキーで、セーブ削除の影響を受けない。 */
 const PRESET_KEY = "whPresets";
+const NPC_PRESET_KEY = "whNpcPresets";
 const PRESET_MAX = 5;
 let presetMode = "load";
+let presetKind = "player"; // "player" | "npc"（同じモーダルを使い回す）
 let presetNotice = "";
 function loadPresets() {
   try {
@@ -3442,6 +3444,31 @@ function savePresets(p) {
   try {
     localStorage.setItem(PRESET_KEY, JSON.stringify(p));
   } catch (e) {}
+}
+function loadNpcPresets() {
+  try {
+    const d = JSON.parse(localStorage.getItem(NPC_PRESET_KEY) || "null");
+    if (d && Array.isArray(d.list)) return { ever: !!d.ever, list: d.list.filter(Boolean) };
+  } catch (e) {}
+  return { ever: false, list: [] };
+}
+function saveNpcPresets(p) {
+  try {
+    localStorage.setItem(NPC_PRESET_KEY, JSON.stringify(p));
+  } catch (e) {}
+}
+function presetStore() {
+  return presetKind === "npc" ? loadNpcPresets() : loadPresets();
+}
+function presetStoreSave(p) {
+  if (presetKind === "npc") saveNpcPresets(p);
+  else savePresets(p);
+}
+function updateNpcPresetLoadBtn() {
+  const b = $("npcPresetLoadBtn");
+  if (!b) return;
+  const p = loadNpcPresets();
+  b.style.display = p.list.length || p.ever || hasGameSave() ? "" : "none";
 }
 function hasGameSave() {
   try {
@@ -3535,12 +3562,66 @@ function applyPreset(p) {
     Portraits.onHoSelected();
   }
 }
+function captureNpcPreset() {
+  const npcs = {};
+  for (const ho of [1, 2, 3, 4, 5]) {
+    const nm = document.getElementById("npcName_" + ho);
+    const gd = document.getElementById("npcGender_" + ho);
+    let portraits = null;
+    try {
+      const up = Portraits.store.byHo[ho];
+      if (up && Object.keys(up).length) portraits = JSON.parse(JSON.stringify(up));
+    } catch (e) {}
+    npcs[ho] = { name: nm ? nm.value || "" : "", gender: gd ? gd.value : "その他・未設定", portraits };
+  }
+  return { savedAt: new Date().toISOString(), npcs };
+}
+function applyNpcPreset(p) {
+  const rb = document.querySelector('input[name="npcPattern"][value="B"]');
+  if (rb && !rb.checked) {
+    rb.checked = true;
+    rb.dispatchEvent(new Event("change"));
+  }
+  Portraits.onHoSelected(); // パターンBの行を組み直す
+  for (const ho of [1, 2, 3, 4, 5]) {
+    if (selHO && ho === selHO) continue; // プレイヤーのHOはNPC設定の対象外
+    const e = p.npcs && p.npcs[ho];
+    if (!e) continue;
+    const nm = document.getElementById("npcName_" + ho);
+    const gd = document.getElementById("npcGender_" + ho);
+    if (nm && e.name) nm.value = e.name;
+    if (gd && e.gender) gd.value = e.gender;
+    for (const v of ["normal", "smile", "serious", "hurt", "down"]) {
+      if (e.portraits && e.portraits[v]) Portraits.setPortrait(ho, v, e.portraits[v]);
+      else Portraits.clearPortrait(ho, v);
+    }
+  }
+  Portraits.onHoSelected(); // 入力値と立ち絵プレビューを反映し直す
+}
+function presetNpcSlotLabel(p) {
+  const names = [];
+  for (const ho of [1, 2, 3, 4, 5]) {
+    const e = p.npcs && p.npcs[ho];
+    if (e && e.name) names.push(`HO${ho}:${presetEsc(e.name)}`);
+  }
+  return `NPC設定${names.length ? "（" + names.join("、") + "）" : ""}（${p.savedAt ? new Date(p.savedAt).toLocaleString("ja-JP") : ""}）`;
+}
+function presetLabelOf(p) {
+  return presetKind === "npc" ? presetNpcSlotLabel(p) : presetSlotLabel(p);
+}
 function presetSlotLabel(p) {
   return `${presetEsc(p.name) || "（名前なし）"}${p.job ? "／" + presetEsc(p.job) : ""}（${p.ho ? `HO${p.ho}で作成` : "HO未選択で作成"}／${p.savedAt ? new Date(p.savedAt).toLocaleString("ja-JP") : ""}）`;
 }
 function renderPresetModal() {
-  const p = loadPresets();
-  $("presetTitle").textContent = presetMode === "save" ? "プリセットに保存" : "プリセットを読み込む";
+  const p = presetStore();
+  $("presetTitle").textContent =
+    presetKind === "npc"
+      ? presetMode === "save"
+        ? "NPCプリセットに保存"
+        : "NPCプリセットを読み込む"
+      : presetMode === "save"
+        ? "プリセットに保存"
+        : "プリセットを読み込む";
   const rows = [];
   if (presetNotice) rows.push(`<p style="color:var(--yel)">${presetNotice}</p>`);
   presetNotice = "";
@@ -3549,36 +3630,58 @@ function renderPresetModal() {
     if (presetMode === "save") {
       rows.push(
         pr
-          ? `<div style="border:1px solid #555;border-radius:6px;padding:6px 10px;margin:6px 0">${presetSlotLabel(pr)} <button class="sub" type="button" onclick="presetSaveTo(${i})">上書きする</button></div>`
+          ? `<div style="border:1px solid #555;border-radius:6px;padding:6px 10px;margin:6px 0">${presetLabelOf(pr)} <button class="sub" type="button" onclick="presetSaveTo(${i})">上書きする</button></div>`
           : `<div style="border:1px dashed #555;border-radius:6px;padding:6px 10px;margin:6px 0">（空き） <button class="sub" type="button" onclick="presetSaveTo(${i})">ここに保存する</button></div>`,
       );
     } else {
       rows.push(
         pr
-          ? `<div style="border:1px solid #555;border-radius:6px;padding:6px 10px;margin:6px 0">${presetSlotLabel(pr)}<br><button class="sub" type="button" onclick="presetLoadFrom(${i})">読み込む</button> <button class="sub" type="button" onclick="presetAskDelete(${i})">削除する</button></div>`
+          ? `<div style="border:1px solid #555;border-radius:6px;padding:6px 10px;margin:6px 0">${presetLabelOf(pr)}<br><button class="sub" type="button" onclick="presetLoadFrom(${i})">読み込む</button> <button class="sub" type="button" onclick="presetAskDelete(${i})">削除する</button></div>`
           : `<div style="border:1px dashed #555;border-radius:6px;padding:6px 10px;margin:6px 0">（空き）</div>`,
       );
     }
   }
   rows.push(
     presetMode === "save"
-      ? `<p class="small">現在の設定（名前・職業・能力値・技能値・任意技能と、選択中のHOの立ち絵）を保存します。</p>` +
-        (selHO ? "" : `<p class="small">※HOが未選択のため、立ち絵は「あなたの立ち絵」に表示されている分がそのまま保存されます。</p>`)
+      ? presetKind === "npc"
+        ? `<p class="small">現在のNPC設定（名前・性別・立ち絵）を保存します。</p>`
+        : `<p class="small">現在の設定（名前・職業・能力値・技能値・任意技能と、選択中のHOの立ち絵）を保存します。</p>` +
+          (selHO ? "" : `<p class="small">※HOが未選択のため、立ち絵は「あなたの立ち絵」に表示されている分がそのまま保存されます。</p>`)
       : p.list.length
-        ? `<p class="small">読み込むと、現在の入力欄にプリセットの内容が入ります（立ち絵は選択中のHOに反映されます）。</p>`
-        : `<p class="small">プリセットはまだありません。「プリセットに保存」から作成できます。</p>`,
+        ? presetKind === "npc"
+          ? `<p class="small">読み込むと、NPCの設定（パターンB）にプリセットの内容が入ります。</p>`
+          : `<p class="small">読み込むと、現在の入力欄にプリセットの内容が入ります（立ち絵は選択中のHOに反映されます）。</p>`
+        : presetKind === "npc"
+          ? `<p class="small">NPCプリセットはまだありません。「NPCプリセットに保存」から作成できます。</p>`
+          : `<p class="small">プリセットはまだありません。「プリセットに保存」から作成できます。</p>`,
   );
   $("presetBody").innerHTML = rows.join("");
 }
 window.renderPresetModal = renderPresetModal;
 window.openPresetSave = () => {
   SoundFX.play("select");
+  presetKind = "player";
   presetMode = "save";
   renderPresetModal();
   $("presetModal").style.display = "flex";
 };
 window.openPresetLoad = () => {
   SoundFX.play("select");
+  presetKind = "player";
+  presetMode = "load";
+  renderPresetModal();
+  $("presetModal").style.display = "flex";
+};
+window.openNpcPresetSave = () => {
+  SoundFX.play("select");
+  presetKind = "npc";
+  presetMode = "save";
+  renderPresetModal();
+  $("presetModal").style.display = "flex";
+};
+window.openNpcPresetLoad = () => {
+  SoundFX.play("select");
+  presetKind = "npc";
   presetMode = "load";
   renderPresetModal();
   $("presetModal").style.display = "flex";
@@ -3587,52 +3690,57 @@ window.closePresetModal = () => {
   $("presetModal").style.display = "none";
 };
 window.presetSaveTo = (i) => {
-  const p = loadPresets();
+  const p = presetStore();
   if (p.list[i]) {
     SoundFX.play("cancel");
-    $("presetBody").innerHTML = `<p>プリセット「${presetSlotLabel(p.list[i])}」に、現在の設定で上書きしますか？</p><p><button class="sub" type="button" onclick="presetDoSave(${i})">上書きする</button> <button class="sub" type="button" onclick="renderPresetModal()">やめる</button></p>`;
+    $("presetTitle").textContent = presetKind === "npc" ? "NPCプリセットの上書き" : "プリセットの上書き";
+    $("presetBody").innerHTML = `<p>プリセット「${presetLabelOf(p.list[i])}」に、現在の設定で上書きしますか？</p><p><button class="sub" type="button" onclick="presetDoSave(${i})">上書きする</button> <button class="sub" type="button" onclick="renderPresetModal()">やめる</button></p>`;
     return;
   }
   presetDoSave(i);
 };
 window.presetDoSave = (i) => {
-  const p = loadPresets();
-  const data = capturePreset();
+  const p = presetStore();
+  const data = presetKind === "npc" ? captureNpcPreset() : capturePreset();
   if (i < p.list.length) p.list[i] = data;
   else p.list.push(data);
   p.ever = true;
-  savePresets(p);
+  presetStoreSave(p);
   SoundFX.play("save");
   presetNotice = "保存しました。";
   updatePresetLoadBtn();
+  updateNpcPresetLoadBtn();
   renderPresetModal();
 };
 window.presetLoadFrom = (i) => {
-  const p = loadPresets();
+  const p = presetStore();
   const pr = p.list[i];
   if (!pr) return;
-  applyPreset(pr);
+  if (presetKind === "npc") applyNpcPreset(pr);
+  else applyPreset(pr);
   SoundFX.play("confirm");
   closePresetModal();
 };
 window.presetAskDelete = (i) => {
-  const p = loadPresets();
+  const p = presetStore();
   const pr = p.list[i];
   if (!pr) return;
   SoundFX.play("cancel");
-  $("presetTitle").textContent = "プリセットの削除";
-  $("presetBody").innerHTML = `<p>プリセット「${presetSlotLabel(pr)}」を削除しますか？</p><p><button class="sub" type="button" onclick="presetDoDelete(${i})">削除する</button> <button class="sub" type="button" onclick="renderPresetModal()">やめる</button></p>`;
+  $("presetTitle").textContent = presetKind === "npc" ? "NPCプリセットの削除" : "プリセットの削除";
+  $("presetBody").innerHTML = `<p>プリセット「${presetLabelOf(pr)}」を削除しますか？</p><p><button class="sub" type="button" onclick="presetDoDelete(${i})">削除する</button> <button class="sub" type="button" onclick="renderPresetModal()">やめる</button></p>`;
 };
 window.presetDoDelete = (i) => {
-  const p = loadPresets();
+  const p = presetStore();
   p.list.splice(i, 1);
-  savePresets(p);
+  presetStoreSave(p);
   SoundFX.play("cancel");
   presetNotice = "削除しました。";
   updatePresetLoadBtn();
+  updateNpcPresetLoadBtn();
   renderPresetModal();
 };
 updatePresetLoadBtn();
+updateNpcPresetLoadBtn();
 window.resumeSceneText = (data) => {
   if (!data || !data.state) return "";
   if (data.mode === "story" || data.strict === false) {
@@ -3697,7 +3805,6 @@ window.confirmDeleteSave = () => {
 const DATA_KEYS = [
   "whSaveV1",
   "whLogArchive",
-  "whPortraits",
   "whSound",
   "whZoom",
   "whLogH2",

@@ -1,7 +1,7 @@
 /* Weak heart, Strong will — Service Worker
    アプリ一式をキャッシュし、2回目以降はオフラインでも遊べるようにする。
    ゲームを更新したときは CACHE_NAME のバージョンを上げること。 */
-const CACHE_NAME = "wh-cache-v111";
+const CACHE_NAME = "wh-cache-v114";
 const APP_SHELL = [
   "./",
   "./index.html",
