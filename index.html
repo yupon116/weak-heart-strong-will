@@ -2746,17 +2746,37 @@ const Portraits = (() => {
     const r = document.querySelector('input[name="npcPattern"]:checked');
     return r ? r.value : "A";
   }
+  let lastDispHo = 0; // 直前に「あなたの立ち絵」欄へ表示していた対象（0=仮置き）
+  let npcDeferred = {}; // NPCプリセット読み込み時にプレイヤーだったHOの分（NPCになった時点で反映する）
   function onHoSelected() {
-    // 仮置き（HO未選択の間に設定した立ち絵）があり、HOが選ばれていて、そのHOの立ち絵がまだ空なら、仮置きをそのHOへ移す
-    if (selHO) {
-      const pend = store.byHo[0];
-      if (pend && Object.keys(pend).length) {
-        const cur = store.byHo[selHO];
-        if (!cur || !Object.keys(cur).length) {
-          store.byHo[selHO] = pend;
-          delete store.byHo[0];
-        }
+    // 表示先が変わったら、いま表示している立ち絵を新しい表示先へ移す（移し先が空のときだけ）。
+    // 未選択→選択だけでなく、HOの切り替えでも立ち絵が「消えた」ように見えないようにするため（ユーザー指定）
+    const disp = selHO || 0;
+    if (disp !== lastDispHo) {
+      const from = store.byHo[lastDispHo];
+      const to = store.byHo[disp];
+      if (from && Object.keys(from).length && (!to || !Object.keys(to).length)) {
+        store.byHo[disp] = from;
+        delete store.byHo[lastDispHo];
       }
+      lastDispHo = disp;
+    }
+    // NPCプリセットで保留していた分は、そのHOがNPCになった時点で反映する
+    for (const ho of Object.keys(npcDeferred)) {
+      const h = +ho;
+      if (selHO && h === selHO) continue;
+      const e = npcDeferred[ho];
+      const cur = store.byHo[h];
+      if (e.portraits && (!cur || !Object.keys(cur).length)) {
+        for (const v of ["normal", "smile", "serious", "hurt", "down"])
+          if (e.portraits[v]) setPortrait(h, v, e.portraits[v]);
+      }
+      if (e.name || e.gender) {
+        npcDraft[h] = npcDraft[h] || {};
+        if (e.name) npcDraft[h].name = e.name;
+        if (e.gender) npcDraft[h].gender = e.gender;
+      }
+      delete npcDeferred[ho];
     }
     buildPlayerSlots();
     if (npcPattern() === "B") buildNpcRows();
@@ -2817,6 +2837,9 @@ const Portraits = (() => {
     imgErr,
     thumbHtml,
     onHoSelected,
+    deferNpc: (ho, e) => {
+      npcDeferred[ho] = e;
+    },
     applyNpcCustom,
     setPortrait,
     clearPortrait,
@@ -3602,9 +3625,12 @@ function applyNpcPreset(p) {
   }
   Portraits.onHoSelected(); // パターンBの行を組み直す
   for (const ho of [1, 2, 3, 4, 5]) {
-    if (selHO && ho === selHO) continue; // プレイヤーのHOはNPC設定の対象外
     const e = p.npcs && p.npcs[ho];
     if (!e) continue;
+    if (selHO && ho === selHO) {
+      Portraits.deferNpc(ho, e); // プレイヤーのHOの分は捨てずに保留し、そのHOがNPCになった時点で反映する
+      continue;
+    }
     const nm = document.getElementById("npcName_" + ho);
     const gd = document.getElementById("npcGender_" + ho);
     if (nm && e.name) nm.value = e.name;
