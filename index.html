@@ -182,6 +182,7 @@ img.trailer{width:100%;border-radius:8px;display:block}
 <p class="small" id="titleNote" style="color:#e8b4b4"></p>
 <p class="small">効果音 <label><input type="checkbox" id="seOnChk"> ON</label> 音量 <input type="range" id="seVol" min="0" max="100" style="width:130px;vertical-align:middle"> <button class="sub" type="button" id="seTestBtn">テスト再生</button></p>
 <p class="small">画面の大きさ <select id="zoomSel" onchange="setZoom(this.value)"><option value="100">100%（最大）</option><option value="90">90%</option><option value="80">80%</option><option value="70">70%</option><option value="60">60%</option></select> <span class="small">画面全体を縮小表示します（100%が最大です）</span></p>
+<p class="small">データの持ち運び <button class="sub" type="button" onclick="exportGameData()">書き出す</button> <button class="sub" type="button" onclick="document.getElementById('dataImportFile').click()">読み込む</button><input type="file" id="dataImportFile" accept=".json,application/json" style="display:none" onchange="importGameDataFile(this)"> <span class="small">セーブや記録をファイルにして、別の端末へ移せます</span></p>
 <p style="margin-top:16px"><button id="deleteSaveBtn" class="sub" style="display:none" onclick="askDeleteSave()">セーブデータを消す</button></p>
 </div>
 </section>
@@ -488,6 +489,13 @@ img.trailer{width:100%;border-radius:8px;display:block}
 </ul>
 <p class="small">全員が最大HPの9.5割前後まで回復したら止まります。ディアは、回復量で最大HPを超過してしまう味方には使いません。アイテムとSPを消費し、治療にはファンブルの可能性もあります。実行しますか？</p>
 <button onclick="confirmAutoRecover()">実行する</button> <button class="sub" onclick="cancelAutoRecover()">やめる</button>
+</div>
+</div>
+<div id="dataImportModal" style="display:none" class="epmodal">
+<div class="card"><h2 style="border-left:6px solid #a68d3f;padding-left:8px">データ読み込みの確認</h2>
+<p id="dataImportInfo" style="text-align:left;font-size:14px"></p>
+<p class="small">この端末に今あるセーブ・記録・設定は、読み込むデータで上書きされます。よろしいですか？</p>
+<button onclick="confirmImportGameData()">読み込む</button> <button class="sub" onclick="cancelImportGameData()">やめる</button>
 </div>
 </div>
 <div id="autoResultModal" style="display:none" class="epmodal">
@@ -3288,6 +3296,110 @@ window.confirmDeleteSave = () => {
   if (m) m.style.display = "none";
   deleteSave();
   bootSaveCheck();
+};
+
+// ============ データの持ち運び（書き出し／読み込み） ============
+// セーブ・記録・設定はブラウザ内（localStorage）にしかないため、端末間の連動は
+// ファイルへの書き出しと読み込みで行う（Phase 39・ユーザー依頼）。
+const DATA_KEYS = [
+  "whSaveV1",
+  "whLogArchive",
+  "whPortraits",
+  "whSound",
+  "whZoom",
+  "whLogH2",
+  "whFunUnlocked",
+  "whGateUnlocked",
+];
+window.reloadPage = () => location.reload();
+window.buildExportJson = () => {
+  const data = {};
+  for (const k of DATA_KEYS) {
+    try {
+      const v = localStorage.getItem(k);
+      if (v !== null) data[k] = v;
+    } catch (e) {}
+  }
+  // ロード済みセーブ（flag="inuse"）は、移行先でそのまま開けるよう書き出し分だけ "valid" に戻す（この端末のデータ自体は変えない）
+  if (data.whSaveV1) {
+    try {
+      const sv = JSON.parse(data.whSaveV1);
+      if (sv && sv.flag === "inuse") {
+        sv.flag = "valid";
+        data.whSaveV1 = JSON.stringify(sv);
+      }
+    } catch (e) {}
+  }
+  return JSON.stringify({
+    app: "weak-heart-strong-will",
+    kind: "game-data",
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    data,
+  });
+};
+window.exportGameData = () => {
+  const blob = new Blob([window.buildExportJson()], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "weak-heart-game-data.json";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  SoundFX.play("save");
+};
+let _pendingImport = null;
+window.importGameDataFile = (input) => {
+  const f = input && input.files && input.files[0];
+  if (input) input.value = "";
+  if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    let p = null;
+    try {
+      p = JSON.parse(String(rd.result || ""));
+    } catch (e) {}
+    if (!p || p.app !== "weak-heart-strong-will" || !p.data || typeof p.data !== "object") {
+      SoundFX.play("cancel");
+      alert("このファイルはゲームデータではないようです。読み込みを中止しました。");
+      return;
+    }
+    _pendingImport = p;
+    const info = $("dataImportInfo");
+    if (info)
+      info.textContent = `書き出し日時：${p.exportedAt ? new Date(p.exportedAt).toLocaleString("ja-JP") : "不明"}／含まれるデータ：${DATA_KEYS.filter((k) => p.data[k] != null).length}種類`;
+    SoundFX.play("select");
+    const m = $("dataImportModal");
+    if (m) m.style.display = "flex";
+  };
+  rd.onerror = () => {
+    SoundFX.play("cancel");
+    alert("ファイルの読み込みに失敗しました。");
+  };
+  rd.readAsText(f);
+};
+window.cancelImportGameData = () => {
+  SoundFX.play("cancel");
+  _pendingImport = null;
+  const m = $("dataImportModal");
+  if (m) m.style.display = "none";
+};
+window.confirmImportGameData = () => {
+  if (!_pendingImport) return;
+  const p = _pendingImport;
+  _pendingImport = null;
+  for (const k of DATA_KEYS) {
+    try {
+      if (p.data[k] != null) localStorage.setItem(k, String(p.data[k]));
+      else localStorage.removeItem(k);
+    } catch (e) {}
+  }
+  SoundFX.play("confirm");
+  const m = $("dataImportModal");
+  if (m) m.style.display = "none";
+  alert("データを読み込みました。画面を再読み込みします。");
+  window.reloadPage();
 };
 $("continueBtn").addEventListener("click", () => window.askContinueGame());
 bootSaveCheck();
