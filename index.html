@@ -2080,27 +2080,18 @@ window.tryFunPass = () => {
   }
 };
 
-// デバッグ機能の解放（合言葉「優羽」／お遊びスキルと同じ永続化方式：localStorage whDebugUnlocked＋セッションフラグ）
+// デバッグ機能の解放（合言葉「優羽」／セッション限り：ページを開いている間だけ有効で、次回は再入力が必要。2026-12-02のユーザー指定で永続化を廃止し、旧キー whDebugUnlocked は読み込み時に削除する）
 window.__debugUnlocked = false;
+try {
+  localStorage.removeItem("whDebugUnlocked");
+} catch (e) {}
 
-window.debugUnlocked = () => {
-  if (window.__debugUnlocked) return true;
-  try {
-    if (localStorage.getItem("whDebugUnlocked") === "1") {
-      window.__debugUnlocked = true;
-      return true;
-    }
-  } catch (e) {}
-  return false;
-};
+window.debugUnlocked = () => window.__debugUnlocked === true;
 
 window.unlockDebug = () => {
   const was = window.debugUnlocked();
   window.__debugUnlocked = true;
   window.DEBUG = true;
-  try {
-    localStorage.setItem("whDebugUnlocked", "1");
-  } catch (e) {}
   return !was;
 };
 
