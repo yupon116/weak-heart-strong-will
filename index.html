@@ -2463,12 +2463,25 @@ const Portraits = (() => {
   function hasVariant(ho, state) {
     return !!uploads(ho)[state];
   }
+  function playerUploads() {
+    try {
+      const p = ((typeof S !== "undefined" && S && S.party) || []).find((x) => x.isPlayer);
+      return p ? uploads(p.ho) : null;
+    } catch (e) {
+      return null;
+    }
+  }
   function srcFor(c, state) {
     const ho = c && c.ho;
     if (!ho) return SILHOUETTE;
     const up = uploads(ho);
-    if (state && up[state]) return up[state];
-    if (up.normal) return up.normal;
+    let cand = (state && up[state]) || up.normal || null;
+    if (cand && !c.isPlayer) {
+      // NPCの立ち絵がプレイヤーと同一画像になっていたら、NPC側はデフォルト絵にする（ユーザー指定: NPCがプレイヤーとかぶらないように）
+      const pu = playerUploads();
+      if (pu && (pu[state] === cand || pu.normal === cand)) cand = null;
+    }
+    if (cand) return cand;
     if (c.isPlayer) return SILHOUETTE; // プレイヤーは立ち絵未設定ならシルエットにする（ユーザー指定）。NPCは従来通りデフォルト絵
     return `portraits/ho${ho}-default.png`;
   }
@@ -3450,15 +3463,18 @@ function capturePreset() {
   const stats = {};
   for (const st of STATS) stats[st] = clamp(+$("st_" + st).value || 10, 3, 20);
   const cxName = ($("cx_NAME1").value || "").trim();
-  const ho = selHO || 3;
+  const ho = selHO || null; // HO未選択なら未選択として保存する（勝手にHO3にしない）
+  // 立ち絵はプリセット自身のデータとして保存する。HO未選択のときは、立ち絵欄に表示されている対象（表示上のHO）の立ち絵一式を保存する
+  const portraitHo = selHO || 3;
   let portraits = null;
   try {
-    const up = Portraits.store.byHo[ho];
+    const up = Portraits.store.byHo[portraitHo];
     if (up && Object.keys(up).length) portraits = JSON.parse(JSON.stringify(up));
   } catch (e) {}
   return {
     savedAt: new Date().toISOString(),
     ho,
+    portraitHo,
     name: $("pName").value || "",
     job: $("pJob").value || "",
     stats,
@@ -3509,8 +3525,8 @@ function applyPreset(p) {
   $("cx_DS1").value = cx ? cx.ds : 4;
   $("cx_DB1").checked = cx ? !!cx.db : true;
   refreshCustomWeaponOptions();
-  // 立ち絵は、現在選択中のHO（未選択ならプリセット作成時のHO）に反映する
-  const ho = selHO || p.ho || 3;
+  // 立ち絵は、現在選択中のHO（未選択ならプリセット作成時のHO、それも無ければ立ち絵の保存元HO）に反映する
+  const ho = selHO || p.ho || p.portraitHo || 3;
   if (p.portraits) {
     for (const v of ["normal", "smile", "serious", "hurt", "down"]) {
       if (p.portraits[v]) Portraits.setPortrait(ho, v, p.portraits[v]);
@@ -3520,7 +3536,7 @@ function applyPreset(p) {
   }
 }
 function presetSlotLabel(p) {
-  return `${presetEsc(p.name) || "（名前なし）"}${p.job ? "／" + presetEsc(p.job) : ""}（HO${p.ho}で作成／${p.savedAt ? new Date(p.savedAt).toLocaleString("ja-JP") : ""}）`;
+  return `${presetEsc(p.name) || "（名前なし）"}${p.job ? "／" + presetEsc(p.job) : ""}（${p.ho ? `HO${p.ho}で作成` : "HO未選択で作成"}／${p.savedAt ? new Date(p.savedAt).toLocaleString("ja-JP") : ""}）`;
 }
 function renderPresetModal() {
   const p = loadPresets();
@@ -3546,7 +3562,8 @@ function renderPresetModal() {
   }
   rows.push(
     presetMode === "save"
-      ? `<p class="small">現在の設定（名前・職業・能力値・技能値・任意技能と、選択中のHOの立ち絵）を保存します。</p>`
+      ? `<p class="small">現在の設定（名前・職業・能力値・技能値・任意技能と、選択中のHOの立ち絵）を保存します。</p>` +
+        (selHO ? "" : `<p class="small">※HOが未選択のため、立ち絵は「あなたの立ち絵」に表示されている分がそのまま保存されます。</p>`)
       : p.list.length
         ? `<p class="small">読み込むと、現在の入力欄にプリセットの内容が入ります（立ち絵は選択中のHOに反映されます）。</p>`
         : `<p class="small">プリセットはまだありません。「プリセットに保存」から作成できます。</p>`,
