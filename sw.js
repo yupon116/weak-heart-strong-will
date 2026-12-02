@@ -1,7 +1,7 @@
 /* Weak heart, Strong will — Service Worker
    アプリ一式をキャッシュし、2回目以降はオフラインでも遊べるようにする。
    ゲームを更新したときは CACHE_NAME のバージョンを上げること。 */
-const CACHE_NAME = "wh-cache-v1";
+const CACHE_NAME = "wh-cache-v93";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -13,7 +13,25 @@ const APP_SHELL = [
   "./portraits/ho1-default.png",
   "./portraits/ho2-default.png",
   "./portraits/ho3-default.png",
-  "./portraits/ho4-default.png"
+  "./portraits/ho4-default.png",
+  "./portraits/ho5-default.png",
+  "./portraits/yasuda-normal.png",
+  "./portraits/yasuda-smile.png",
+  "./portraits/yasuda-smug.png",
+  "./portraits/yasuda-laugh.png",
+  "./portraits/yasuda-shy.png",
+  "./portraits/yasuda-serious.png",
+  "./portraits/yasuda-closed.png",
+  "./portraits/yasuda-surprise.png",
+  "./portraits/yasuda-shock.png",
+  "./portraits/yasuda-shout.png",
+  "./portraits/yasuda-angry.png",
+  "./portraits/yasuda-despair.png",
+  "./portraits/yasuda-shadow.png",
+  "./portraits/akina-normal.png",
+  "./portraits/akina-smile.png",
+  "./portraits/akina-cry.png",
+  "./portraits/akina-blood.png"
 ];
 
 self.addEventListener("install", (event) => {
