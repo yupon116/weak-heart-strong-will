@@ -512,6 +512,10 @@ img.trailer{width:100%;border-radius:8px;display:block}
 <div class="card"><h2 style="border-left:6px solid #a68d3f;padding-left:8px">データ書き出しの確認</h2>
 <div id="dataExportInfo" style="text-align:left;font-size:14px;line-height:1.9"></div>
 <p class="small" id="dataExportNote">ファイル「weak-heart-game-data.json」をダウンロードします。よろしいですか？</p>
+<div id="dataExportPresetRow" style="display:none;text-align:left">
+<p class="small"><label><input type="checkbox" id="dataExportPresetChk" checked> プリセット（探索者・NPC）も一緒に書き出す</label></p>
+<p class="small">※読み込む側の端末では、今あるセーブ・記録・設定がファイルの内容で上書きされます。プリセットを含めて書き出した場合、読み込み時にプリセットも上書きされます（読み込む側で外すこともできます）。</p>
+</div>
 <button id="dataExportGoBtn" onclick="confirmExportGameData()">書き出す</button> <button class="sub" id="dataExportCancelBtn" onclick="cancelExportGameData()">やめる</button>
 </div>
 </div>
@@ -536,7 +540,9 @@ img.trailer{width:100%;border-radius:8px;display:block}
 <div id="dataImportModal" style="display:none" class="epmodal">
 <div class="card"><h2 style="border-left:6px solid #a68d3f;padding-left:8px">データ読み込みの確認</h2>
 <p id="dataImportInfo" style="text-align:left;font-size:14px"></p>
+<p class="small" id="dataImportPresetRow" style="text-align:left;display:none"><label><input type="checkbox" id="dataImportPresetChk" checked> プリセット（探索者・NPC）も読み込む</label></p>
 <p class="small">この端末に今あるセーブ・記録・設定は、読み込むデータで上書きされます。よろしいですか？</p>
+<p class="small">※プリセットも読み込む場合、ファイルに含まれているプリセットは、この端末の同じ種類のプリセットを上書きします（今のプリセットは消えます）。ファイルに含まれていない種類のプリセットは、そのまま残ります。</p>
 <button onclick="confirmImportGameData()">読み込む</button> <button class="sub" onclick="cancelImportGameData()">やめる</button>
 </div>
 </div>
@@ -3811,14 +3817,23 @@ const DATA_KEYS = [
   "whFunUnlocked",
   "whGateUnlocked",
 ];
+const PRESET_KEYS = ["whPresets", "whNpcPresets"];
 window.reloadPage = () => location.reload();
-window.buildExportJson = () => {
+window.buildExportJson = (includePresets) => {
   const data = {};
   for (const k of DATA_KEYS) {
     try {
       const v = localStorage.getItem(k);
       if (v !== null) data[k] = v;
     } catch (e) {}
+  }
+  if (includePresets === true) {
+    for (const k of PRESET_KEYS) {
+      try {
+        const v = localStorage.getItem(k);
+        if (v !== null) data[k] = v;
+      } catch (e) {}
+    }
   }
   // ロード済みセーブ（flag="inuse"）は、移行先でそのまま開けるよう書き出し分だけ "valid" に戻す（この端末のデータ自体は変えない）
   if (data.whSaveV1) {
@@ -3871,10 +3886,19 @@ window.exportGameData = () => {
       if (localStorage.getItem(k) !== null) other = true;
     } catch (e) {}
   }
+  let presetA = 0,
+    presetB = 0;
+  try {
+    presetA = loadPresets().list.length;
+    presetB = loadNpcPresets().list.length;
+  } catch (e) {}
+  if (presetA || presetB) hasData = true;
+  const prow = $("dataExportPresetRow");
+  if (prow) prow.style.display = presetA || presetB ? "" : "none";
   const info = $("dataExportInfo");
   if (info)
     info.innerHTML = hasData
-      ? `<div>セーブデータ：${saveTxt}</div><div>クリア記録（ログ）：${logTxt}</div>${other ? `<div>設定・立ち絵・解放状態も一緒に書き出されます</div>` : ""}`
+      ? `<div>セーブデータ：${saveTxt}</div><div>クリア記録（ログ）：${logTxt}</div>${presetA || presetB ? `<div>プリセット：探索者${presetA}件／NPC${presetB}件</div>` : ""}${other ? `<div>設定・立ち絵・解放状態も一緒に書き出されます</div>` : ""}`
       : `<div>セーブデータもクリア記録もないため、書き出せるデータがありません。</div>`;
   const note = $("dataExportNote");
   if (note) note.style.display = hasData ? "" : "none";
@@ -3894,7 +3918,8 @@ window.cancelExportGameData = () => {
 window.confirmExportGameData = () => {
   const m = $("dataExportModal");
   if (m) m.style.display = "none";
-  const blob = new Blob([window.buildExportJson()], { type: "application/json" });
+  const pchk = $("dataExportPresetChk");
+  const blob = new Blob([window.buildExportJson(!!(pchk && pchk.checked))], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = "weak-heart-game-data.json";
@@ -3951,9 +3976,24 @@ window.importGameDataFile = (input) => {
       return;
     }
     _pendingImport = p;
+    const pInFile = PRESET_KEYS.filter((k) => p.data[k] != null);
+    const prow2 = $("dataImportPresetRow");
+    if (prow2) prow2.style.display = pInFile.length ? "" : "none";
+    const pchk2 = $("dataImportPresetChk");
+    if (pchk2) pchk2.checked = true;
+    let pCnt = "";
+    if (pInFile.length) {
+      let a = 0,
+        b = 0;
+      try {
+        if (p.data.whPresets != null) a = (JSON.parse(p.data.whPresets).list || []).length;
+        if (p.data.whNpcPresets != null) b = (JSON.parse(p.data.whNpcPresets).list || []).length;
+      } catch (e) {}
+      pCnt = `／プリセット：探索者${a}件／NPC${b}件`;
+    }
     const info = $("dataImportInfo");
     if (info)
-      info.textContent = `書き出し日時：${p.exportedAt ? new Date(p.exportedAt).toLocaleString("ja-JP") : "不明"}／含まれるデータ：${DATA_KEYS.filter((k) => p.data[k] != null).length}種類`;
+      info.textContent = `書き出し日時：${p.exportedAt ? new Date(p.exportedAt).toLocaleString("ja-JP") : "不明"}／含まれるデータ：${DATA_KEYS.filter((k) => p.data[k] != null).length}種類${pCnt}`;
     SoundFX.play("select");
     const m = $("dataImportModal");
     if (m) m.style.display = "flex";
@@ -3991,6 +4031,19 @@ window.confirmImportGameData = () => {
       else otherFailed = true;
     }
   }
+  let presetsApplied = false;
+  const pchk3 = $("dataImportPresetChk");
+  if (pchk3 && pchk3.checked) {
+    for (const k of PRESET_KEYS) {
+      if (p.data[k] == null) continue;
+      try {
+        localStorage.setItem(k, String(p.data[k]));
+        presetsApplied = true;
+      } catch (e) {
+        otherFailed = true;
+      }
+    }
+  }
   // セーブが実際に書き込めたかを、読み戻して確認する
   let saveOk = false,
     saveInfo = "";
@@ -4006,7 +4059,7 @@ window.confirmImportGameData = () => {
   }
   if (hadSave && saveOk)
     showDataResult(
-      `<div>セーブデータの読み込みに成功しました${saveInfo}。</div><div>「閉じる」を押すと画面が再読み込みされ、読み込んだデータで遊べます。</div>${otherFailed ? `<div>※一部の設定データは書き込めませんでした。</div>` : ""}`,
+      `<div>セーブデータの読み込みに成功しました${saveInfo}。</div><div>「閉じる」を押すと画面が再読み込みされ、読み込んだデータで遊べます。</div>${presetsApplied ? `<div>プリセットも読み込みました。</div>` : ""}${otherFailed ? `<div>※一部の設定データは書き込めませんでした。</div>` : ""}`,
       true,
       true,
     );
@@ -4018,7 +4071,7 @@ window.confirmImportGameData = () => {
     );
   else
     showDataResult(
-      `<div>データの読み込みは完了しましたが、このファイルにセーブデータは含まれていませんでした。</div><div>「閉じる」を押すと画面が再読み込みされます。</div>`,
+      `<div>データの読み込みは完了しましたが、このファイルにセーブデータは含まれていませんでした。</div>${presetsApplied ? `<div>プリセットも読み込みました。</div>` : ""}<div>「閉じる」を押すと画面が再読み込みされます。</div>`,
       true,
       true,
     );
