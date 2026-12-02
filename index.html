@@ -2698,13 +2698,13 @@ const Portraits = (() => {
   function buildPlayerSlots() {
     const el = $("ptPlayerSlots");
     if (!el) return;
-    const dispHo = selHO || 3; // HO未選択時は従来デフォルトのHO3として表示（選択するとそのHO用に組み直される）
+    const dispHo = selHO || 0; // HO未選択時は仮置き（HO0）を表示・編集する。HOを選ぶと仮置きはそのHOへ移る
     el.innerHTML = VARIANTS.map((v) => slotHtml("P", dispHo, v)).join("");
     const hd = $("ptPlayerHead");
     if (hd)
       hd.innerHTML =
         `<b>あなたの立ち絵（${selHO ? `HO${dispHo}用` : "HO未選択"}）</b><br><span class="small">立ち絵はセーブデータと一緒に保存されます。通常だけでも大丈夫です（笑顔・真剣は会話等の演出用、負傷・戦闘不能が無い場合は通常画像に色調フィルタをかけて代用します）。</span>` +
-        (selHO ? "" : `<br><span class="small">※HOを選ぶまでは、立ち絵欄はHO3用として表示・保存されます。</span>`);
+        (selHO ? "" : `<br><span class="small">※HOを選ぶまでは、立ち絵は仮置きされます。HOを選ぶと、そのHOの立ち絵として反映されます。</span>`);
     paintPreviews();
   }
   let npcDraft = {}; // ho -> {name, gender}（再構築で入力を失わないための下書き）
@@ -2747,6 +2747,17 @@ const Portraits = (() => {
     return r ? r.value : "A";
   }
   function onHoSelected() {
+    // 仮置き（HO未選択の間に設定した立ち絵）があり、HOが選ばれていて、そのHOの立ち絵がまだ空なら、仮置きをそのHOへ移す
+    if (selHO) {
+      const pend = store.byHo[0];
+      if (pend && Object.keys(pend).length) {
+        const cur = store.byHo[selHO];
+        if (!cur || !Object.keys(cur).length) {
+          store.byHo[selHO] = pend;
+          delete store.byHo[0];
+        }
+      }
+    }
     buildPlayerSlots();
     if (npcPattern() === "B") buildNpcRows();
   }
@@ -3414,8 +3425,9 @@ $("newGameBtn").addEventListener("click", () => {
   SoundFX.play("story");
   $("titleCard").classList.add("hidden");
   $("setup").classList.remove("hidden");
+  selHO = 0; // HOの選択も解除して、まっさらな状態から始める（ユーザー指定）
   Portraits.store.byHo = {};
-  Portraits.onHoSelected();
+  drawHOs();
   updatePresetLoadBtn();
   updateNpcPresetLoadBtn();
 });
@@ -3498,7 +3510,7 @@ function capturePreset() {
   const cxName = ($("cx_NAME1").value || "").trim();
   const ho = selHO || null; // HO未選択なら未選択として保存する（勝手にHO3にしない）
   // 立ち絵はプリセット自身のデータとして保存する。HO未選択のときは、立ち絵欄に表示されている対象（表示上のHO）の立ち絵一式を保存する
-  const portraitHo = selHO || 3;
+  const portraitHo = selHO || 0; // 未選択時は仮置き（0）
   let portraits = null;
   try {
     const up = Portraits.store.byHo[portraitHo];
@@ -3559,7 +3571,7 @@ function applyPreset(p) {
   $("cx_DB1").checked = cx ? !!cx.db : true;
   refreshCustomWeaponOptions();
   // 立ち絵は、現在選択中のHO（未選択ならプリセット作成時のHO、それも無ければ立ち絵の保存元HO）に反映する
-  const ho = selHO || p.ho || p.portraitHo || 3;
+  const ho = selHO || p.ho || (p.portraitHo != null ? p.portraitHo : 0);
   if (p.portraits) {
     for (const v of ["normal", "smile", "serious", "hurt", "down"]) {
       if (p.portraits[v]) Portraits.setPortrait(ho, v, p.portraits[v]);
