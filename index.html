@@ -491,6 +491,19 @@ img.trailer{width:100%;border-radius:8px;display:block}
 <button onclick="confirmAutoRecover()">実行する</button> <button class="sub" onclick="cancelAutoRecover()">やめる</button>
 </div>
 </div>
+<div id="dataExportModal" style="display:none" class="epmodal">
+<div class="card"><h2 style="border-left:6px solid #a68d3f;padding-left:8px">データ書き出しの確認</h2>
+<div id="dataExportInfo" style="text-align:left;font-size:14px;line-height:1.9"></div>
+<p class="small" id="dataExportNote">ファイル「weak-heart-game-data.json」をダウンロードします。よろしいですか？</p>
+<button id="dataExportGoBtn" onclick="confirmExportGameData()">書き出す</button> <button class="sub" id="dataExportCancelBtn" onclick="cancelExportGameData()">やめる</button>
+</div>
+</div>
+<div id="dataResultModal" style="display:none" class="epmodal">
+<div class="card"><h2 style="border-left:6px solid #a68d3f;padding-left:8px">読み込み結果</h2>
+<div id="dataResultBody" style="text-align:left;font-size:14px;line-height:1.9"></div>
+<button onclick="closeDataResult()">閉じる</button>
+</div>
+</div>
 <div id="dataImportModal" style="display:none" class="epmodal">
 <div class="card"><h2 style="border-left:6px solid #a68d3f;padding-left:8px">データ読み込みの確認</h2>
 <p id="dataImportInfo" style="text-align:left;font-size:14px"></p>
@@ -3339,6 +3352,61 @@ window.buildExportJson = () => {
   });
 };
 window.exportGameData = () => {
+  // 書き出し前に確認画面を出す。セーブデータもクリア記録もない場合は、書き出せるデータがない旨を表示する
+  let saveTxt = "なし",
+    logTxt = "なし",
+    hasData = false,
+    other = false;
+  try {
+    const sv = localStorage.getItem("whSaveV1");
+    if (sv) {
+      hasData = true;
+      saveTxt = "あり";
+      try {
+        const p = JSON.parse(sv);
+        if (p && p.savedAt) saveTxt = `あり（${new Date(p.savedAt).toLocaleString("ja-JP")}）`;
+      } catch (e) {}
+    }
+  } catch (e) {}
+  try {
+    const ar = localStorage.getItem("whLogArchive");
+    if (ar) {
+      const p = JSON.parse(ar);
+      if (Array.isArray(p) && p.length > 0) {
+        hasData = true;
+        logTxt = `${p.length}件`;
+      }
+    }
+  } catch (e) {}
+  for (const k of DATA_KEYS) {
+    if (k === "whSaveV1" || k === "whLogArchive") continue;
+    try {
+      if (localStorage.getItem(k) !== null) other = true;
+    } catch (e) {}
+  }
+  const info = $("dataExportInfo");
+  if (info)
+    info.innerHTML = hasData
+      ? `<div>セーブデータ：${saveTxt}</div><div>クリア記録（ログ）：${logTxt}</div>${other ? `<div>設定・立ち絵・解放状態も一緒に書き出されます</div>` : ""}`
+      : `<div>セーブデータもクリア記録もないため、書き出せるデータがありません。</div>`;
+  const note = $("dataExportNote");
+  if (note) note.style.display = hasData ? "" : "none";
+  const go = $("dataExportGoBtn");
+  if (go) go.style.display = hasData ? "" : "none";
+  const cancel = $("dataExportCancelBtn");
+  if (cancel) cancel.textContent = hasData ? "やめる" : "閉じる";
+  SoundFX.play("select");
+  const m = $("dataExportModal");
+  if (m) m.style.display = "flex";
+};
+window.cancelExportGameData = () => {
+  SoundFX.play("cancel");
+  const m = $("dataExportModal");
+  if (m) m.style.display = "none";
+};
+window.confirmExportGameData = () => {
+  const m = $("dataExportModal");
+  if (m) m.style.display = "none";
   const blob = new Blob([window.buildExportJson()], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -3350,6 +3418,24 @@ window.exportGameData = () => {
   SoundFX.play("save");
 };
 let _pendingImport = null;
+let _dataResultReload = false;
+function showDataResult(html, reload, ok) {
+  _dataResultReload = !!reload;
+  const b = $("dataResultBody");
+  if (b) b.innerHTML = html;
+  SoundFX.play(ok ? "confirm" : "cancel");
+  const m = $("dataResultModal");
+  if (m) m.style.display = "flex";
+}
+window.closeDataResult = () => {
+  SoundFX.play("select");
+  const m = $("dataResultModal");
+  if (m) m.style.display = "none";
+  if (_dataResultReload) {
+    _dataResultReload = false;
+    window.reloadPage();
+  }
+};
 window.importGameDataFile = (input) => {
   const f = input && input.files && input.files[0];
   if (input) input.value = "";
@@ -3361,8 +3447,11 @@ window.importGameDataFile = (input) => {
       p = JSON.parse(String(rd.result || ""));
     } catch (e) {}
     if (!p || p.app !== "weak-heart-strong-will" || !p.data || typeof p.data !== "object") {
-      SoundFX.play("cancel");
-      alert("このファイルはゲームデータではないようです。読み込みを中止しました。");
+      showDataResult(
+        `<div>セーブデータの読み込みに失敗しました。</div><div>このファイルはゲームデータではないようです。書き出しで作られたファイルを選んでください。</div>`,
+        false,
+        false,
+      );
       return;
     }
     _pendingImport = p;
@@ -3374,8 +3463,11 @@ window.importGameDataFile = (input) => {
     if (m) m.style.display = "flex";
   };
   rd.onerror = () => {
-    SoundFX.play("cancel");
-    alert("ファイルの読み込みに失敗しました。");
+    showDataResult(
+      `<div>セーブデータの読み込みに失敗しました。</div><div>ファイルそのものを読み取れませんでした。</div>`,
+      false,
+      false,
+    );
   };
   rd.readAsText(f);
 };
@@ -3389,17 +3481,51 @@ window.confirmImportGameData = () => {
   if (!_pendingImport) return;
   const p = _pendingImport;
   _pendingImport = null;
+  const m = $("dataImportModal");
+  if (m) m.style.display = "none";
+  const hadSave = p.data.whSaveV1 != null;
+  let saveFailed = false,
+    otherFailed = false;
   for (const k of DATA_KEYS) {
     try {
       if (p.data[k] != null) localStorage.setItem(k, String(p.data[k]));
       else localStorage.removeItem(k);
-    } catch (e) {}
+    } catch (e) {
+      if (k === "whSaveV1") saveFailed = true;
+      else otherFailed = true;
+    }
   }
-  SoundFX.play("confirm");
-  const m = $("dataImportModal");
-  if (m) m.style.display = "none";
-  alert("データを読み込みました。画面を再読み込みします。");
-  window.reloadPage();
+  // セーブが実際に書き込めたかを、読み戻して確認する
+  let saveOk = false,
+    saveInfo = "";
+  if (hadSave && !saveFailed) {
+    try {
+      const back = localStorage.getItem("whSaveV1");
+      const parsed = back ? JSON.parse(back) : null;
+      saveOk = !!parsed && back === String(p.data.whSaveV1);
+      if (parsed && parsed.savedAt) saveInfo = `（${new Date(parsed.savedAt).toLocaleString("ja-JP")}のセーブ）`;
+    } catch (e) {
+      saveOk = false;
+    }
+  }
+  if (hadSave && saveOk)
+    showDataResult(
+      `<div>セーブデータの読み込みに成功しました${saveInfo}。</div><div>「閉じる」を押すと画面が再読み込みされ、読み込んだデータで遊べます。</div>${otherFailed ? `<div>※一部の設定データは書き込めませんでした。</div>` : ""}`,
+      true,
+      true,
+    );
+  else if (hadSave)
+    showDataResult(
+      `<div>セーブデータの読み込みに失敗しました。</div><div>端末の保存容量が不足している可能性があります。空き容量を確保して、もう一度お試しください。</div>`,
+      true,
+      false,
+    );
+  else
+    showDataResult(
+      `<div>データの読み込みは完了しましたが、このファイルにセーブデータは含まれていませんでした。</div><div>「閉じる」を押すと画面が再読み込みされます。</div>`,
+      true,
+      true,
+    );
 };
 $("continueBtn").addEventListener("click", () => window.askContinueGame());
 bootSaveCheck();
