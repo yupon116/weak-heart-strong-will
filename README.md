@@ -4,6 +4,9 @@ CoC×ペルソナ風シナリオ『Weak heart, Strong will』（箱庭卓）を�
 
 **▶ 遊ぶ： https://yupon116.github.io/weak-heart-strong-will/**
 
+※マルチプレイ版とは別のページです。2～5人で遊ぶこともできます。
+https://yupon116.github.io/weak-heart-strong-will-multi/
+
 ## ゲームについて
 
 行方不明になった友人を探して、探索者たちは図らずして解決の糸口に繋がる異世界に足を踏み入れる——。
