@@ -4,7 +4,7 @@ CoC×ペルソナ風シナリオ『Weak heart, Strong will』（箱庭卓）を�
 
 **▶ 遊ぶ： https://yupon116.github.io/weak-heart-strong-will/**
 
-※マルチプレイ版とは別のページです。2～5人で遊ぶこともできます。
+※マルチプレイ版とは別のページです。2～5人で遊ぶこともできます。  
 https://yupon116.github.io/weak-heart-strong-will-multi/
 
 ## ゲームについて
