@@ -117,6 +117,11 @@ img.trailer{width:100%;border-radius:8px;display:block}
 .eprow .epinfo{flex:1}
 .eprow .epbtn{margin-left:auto;text-align:right;white-space:nowrap}
 .epmodal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:60}
+#volBar{position:fixed;right:8px;top:8px;z-index:50;background:rgba(22,18,10,.9);border:1px solid #6b5a2a;border-radius:10px;padding:6px 10px;color:#e8e0c8;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+#volBar .volrow{display:flex;align-items:center;gap:6px;margin:2px 0}
+#volBar .volrow span{width:34px;text-align:right}
+#volBar input[type=range]{width:110px}
+.bgmrow{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid #4a3f22}
 .epmodal .card{background:#1d1a14;border:2px solid #a68d3f;border-radius:10px;padding:18px;max-width:440px;width:92%;color:#f5eeda}
 .pring{width:16px;height:16px;flex:none;animation:pringspin 2.8s linear infinite}
 .plabel{display:inline-block;width:4.2em}
@@ -186,6 +191,7 @@ img.trailer{width:100%;border-radius:8px;display:block}
 <p class="small">画面の大きさ <select id="zoomSel" onchange="setZoom(this.value)"><option value="100">100%（最大）</option><option value="90">90%</option><option value="80">80%</option><option value="70">70%</option><option value="60">60%</option></select> <span class="small">画面全体を縮小表示します（100%が最大です）</span></p>
 <p class="small">データの持ち運び <button class="sub" type="button" onclick="exportGameData()">書き出す</button> <button class="sub" type="button" onclick="document.getElementById('dataImportFile').click()">読み込む</button><input type="file" id="dataImportFile" accept=".json,application/json" style="display:none" onchange="importGameDataFile(this)"></p>
 <p class="small" style="margin:0 0 6px">セーブや記録をファイルにして、別の端末へ移せます</p>
+<p class="small">BGM <button class="sub" type="button" onclick="openBgmSettings()">BGM設定</button> <span class="small">場面ごとの曲の確認・試聴と、自分の曲ファイルへの差し替えができます。音量は画面右上のバーでいつでも調整できます</span></p>
 <p style="margin-top:16px"><button id="deleteSaveBtn" class="sub" style="display:none" onclick="askDeleteSave()">セーブデータを消す</button></p>
 </div>
 </section>
@@ -508,6 +514,7 @@ img.trailer{width:100%;border-radius:8px;display:block}
 <button onclick="confirmAutoRecover()">実行する</button> <button class="sub" onclick="cancelAutoRecover()">やめる</button>
 </div>
 </div>
+<div id="volBar"><div class="volrow"><span>BGM</span><input type="range" id="volBgmRange" min="0" max="100" value="50"><label><input type="checkbox" id="volBgmMute"> 消音</label></div><div class="volrow"><span>効果音</span><input type="range" id="volSeRange" min="0" max="100" value="50"><label><input type="checkbox" id="volSeMute"> 消音</label></div></div>
 <div id="dataExportModal" style="display:none" class="epmodal">
 <div class="card"><h2 style="border-left:6px solid #a68d3f;padding-left:8px">データ書き出しの確認</h2>
 <div id="dataExportInfo" style="text-align:left;font-size:14px;line-height:1.9"></div>
@@ -515,6 +522,10 @@ img.trailer{width:100%;border-radius:8px;display:block}
 <div id="dataExportPresetRow" style="display:none;text-align:left">
 <p class="small"><label><input type="checkbox" id="dataExportPresetChk" checked> プリセット（探索者・NPC）も一緒に書き出す</label></p>
 <p class="small">※読み込む側の端末では、今あるセーブ・記録・設定がファイルの内容で上書きされます。プリセットを含めて書き出した場合、読み込み時にプリセットも上書きされます（読み込む側で外すこともできます）。</p>
+</div>
+<div id="dataExportBgmRow" style="text-align:left">
+<p class="small"><label><input type="checkbox" id="dataExportBgmChk" checked> BGM設定・アップロード曲も一緒に書き出す</label></p>
+<p class="small">※アップロードした曲を含めると、その分だけファイルが大きくなります。読み込む側の端末では、BGM設定とアップロード曲がファイルの内容で置き換わります。</p>
 </div>
 <button id="dataExportGoBtn" onclick="confirmExportGameData()">書き出す</button> <button class="sub" id="dataExportCancelBtn" onclick="cancelExportGameData()">やめる</button>
 </div>
@@ -531,6 +542,14 @@ img.trailer{width:100%;border-radius:8px;display:block}
 <button onclick="closeLastShopModal()">確認</button>
 </div>
 </div>
+<div id="bgmModal" style="display:none" class="epmodal">
+<div class="card" style="max-height:88vh;overflow-y:auto;max-width:720px;width:92vw"><h2 style="border-left:6px solid #a68d3f;padding-left:8px">BGM設定</h2>
+<p class="small">場面ごとに、同梱のデフォルト曲／アップロードした曲／なし（無音）を選べます。アップロードした曲はこの端末の中に保存され、同梱曲より優先されます。対応形式はブラウザが再生できる音声ファイル（mp3等）です。</p>
+<div id="bgmBody" style="text-align:left;font-size:14px;line-height:1.8"></div>
+<p class="small">同梱曲はすべて Kevin MacLeod（incompetech.com）作曲で、Creative Commons Attribution 4.0 ライセンスで提供されています。アップロードした曲の権利については、ご自身でご確認ください。</p>
+<p style="text-align:right;margin-bottom:0"><button class="sub" type="button" onclick="closeBgmSettings()">閉じる</button></p>
+</div>
+</div>
 <div id="presetModal" style="display:none" class="epmodal">
 <div class="card"><h2 id="presetTitle" style="border-left:6px solid #a68d3f;padding-left:8px"></h2>
 <div id="presetBody" style="text-align:left;font-size:14px;line-height:1.9"></div>
@@ -541,6 +560,7 @@ img.trailer{width:100%;border-radius:8px;display:block}
 <div class="card"><h2 style="border-left:6px solid #a68d3f;padding-left:8px">データ読み込みの確認</h2>
 <p id="dataImportInfo" style="text-align:left;font-size:14px"></p>
 <p class="small" id="dataImportPresetRow" style="text-align:left;display:none"><label><input type="checkbox" id="dataImportPresetChk" checked> プリセット（探索者・NPC）も読み込む</label></p>
+<p class="small" id="dataImportBgmRow" style="text-align:left;display:none"><label><input type="checkbox" id="dataImportBgmChk" checked> BGM設定・アップロード曲も読み込む</label></p>
 <p class="small">この端末に今あるセーブ・記録・設定は、読み込むデータで上書きされます。よろしいですか？</p>
 <p class="small">※プリセットも読み込む場合、ファイルに含まれているプリセットは、この端末の同じ種類のプリセットを上書きします（今のプリセットは消えます）。ファイルに含まれていない種類のプリセットは、そのまま残ります。</p>
 <button onclick="confirmImportGameData()">読み込む</button> <button class="sub" onclick="cancelImportGameData()">やめる</button>
@@ -2857,7 +2877,7 @@ window.Portraits = Portraits;
    ============================================================ */
 const SoundFX = (() => {
   const KEY = "whSound";
-  let settings = { on: true, vol: 0.5 };
+  let settings = { on: true, vol: 0.5, bgmVol: 0.5, bgmOn: true };
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) {
@@ -2865,6 +2885,8 @@ const SoundFX = (() => {
       if (d && typeof d === "object") {
         if (typeof d.on === "boolean") settings.on = d.on;
         if (typeof d.vol === "number" && isFinite(d.vol)) settings.vol = Math.min(1, Math.max(0, d.vol));
+        if (typeof d.bgmVol === "number" && isFinite(d.bgmVol)) settings.bgmVol = Math.min(1, Math.max(0, d.bgmVol));
+        if (typeof d.bgmOn === "boolean") settings.bgmOn = d.bgmOn;
       }
     }
   } catch (e) {}
@@ -3169,6 +3191,20 @@ const SoundFX = (() => {
       } catch (e) {}
   }
   function syncUI() {
+    const vb = document.getElementById("volBgmRange");
+    if (vb) {
+      vb.value = Math.round(settings.bgmVol * 100);
+      vb.style.setProperty("--p", Math.round(settings.bgmVol * 100) + "%");
+    }
+    const vsr = document.getElementById("volSeRange");
+    if (vsr) {
+      vsr.value = Math.round(settings.vol * 100);
+      vsr.style.setProperty("--p", Math.round(settings.vol * 100) + "%");
+    }
+    const bm = document.getElementById("volBgmMute");
+    if (bm) bm.checked = !settings.bgmOn;
+    const sm = document.getElementById("volSeMute");
+    if (sm) sm.checked = !settings.on;
     for (const suf of ["", "2"]) {
       const chk = document.getElementById("seOnChk" + suf),
         rng = document.getElementById("seVol" + suf);
@@ -3191,8 +3227,28 @@ const SoundFX = (() => {
     applyGain();
     syncUI();
   }
+  function setBgmVol(v) {
+    settings.bgmVol = Math.min(1, Math.max(0, +v || 0));
+    persist();
+    syncUI();
+    if (window.Bgm && Bgm.applyVol) Bgm.applyVol();
+  }
+  function setBgmOn(v) {
+    settings.bgmOn = !!v;
+    persist();
+    syncUI();
+    if (window.Bgm && Bgm.applyVol) Bgm.applyVol();
+  }
   function wireUI() {
     syncUI();
+    const vb = document.getElementById("volBgmRange");
+    if (vb) vb.addEventListener("input", () => setBgmVol(vb.value / 100));
+    const vsr = document.getElementById("volSeRange");
+    if (vsr) vsr.addEventListener("input", () => setVol(vsr.value / 100));
+    const bm = document.getElementById("volBgmMute");
+    if (bm) bm.addEventListener("change", () => setBgmOn(!bm.checked));
+    const sm = document.getElementById("volSeMute");
+    if (sm) sm.addEventListener("change", () => setOn(!sm.checked));
     for (const suf of ["", "2"]) {
       const chk = document.getElementById("seOnChk" + suf),
         rng = document.getElementById("seVol" + suf),
@@ -3221,6 +3277,8 @@ const SoundFX = (() => {
     play,
     setOn,
     setVol,
+    setBgmVol,
+    setBgmOn,
     syncUI,
     history,
     settings,
@@ -3230,9 +3288,259 @@ const SoundFX = (() => {
     get vol() {
       return settings.vol;
     },
+    get bgmVol() {
+      return settings.bgmVol;
+    },
+    get bgmOn() {
+      return settings.bgmOn;
+    },
   };
 })();
 window.SoundFX = SoundFX;
+/* ============================================================
+   SECTION 5.5: BGM （場面ごとのBGM／アップロード差し替え）
+   同梱曲は bgm/<場面>.mp3（すべて Kevin MacLeod 作曲、
+   incompetech.com、Creative Commons Attribution 4.0 ライセンス）。
+   プレイヤーがアップロードした曲は IndexedDB（whBgmDb）に保存され、
+   同梱曲より優先される。場面ごとのモード（default/upload/none）と
+   アップロード曲のファイル名は localStorage "whBgm" に保存する
+   （セーブデータとは独立で、セーブ削除では消えない）。
+   音量は SoundFX 側の bgmVol（whSound に保存）と連動し、画面右上の
+   常時表示バー（#volBar）からいつでも調整できる（ユーザー指定）。
+   ============================================================ */
+const Bgm = (() => {
+  const SCENES = [
+    { id: "title", label: "タイトル・設定", def: "Life of Riley" },
+    { id: "daily", label: "日常パート（導入・ファミレス）", def: "Bossa Antigua" },
+    { id: "shopping", label: "物資調達", def: "Funkorama" },
+    { id: "corpse", label: "朝の目覚め（遺体発見）・帰還", def: "Mourning Song" },
+    { id: "otherworld", label: "異世界・影の罵倒", def: "Unseen Horrors" },
+    { id: "awakening", label: "覚醒", def: "Clash Defiant" },
+    { id: "tutorial", label: "チュートリアル戦闘", def: "Volatile Reaction" },
+    { id: "recovery", label: "作戦タイム", def: "Music for Manatees" },
+    { id: "map", label: "部屋選択", def: "Dark Times" },
+    { id: "f1", label: "1階・雑魚戦", def: "Kick Shock" },
+    { id: "f1boss", label: "1階・中ボス戦", def: "Take the Lead" },
+    { id: "f2", label: "2階・雑魚戦", def: "Movement Proposition" },
+    { id: "f2boss", label: "2階・中ボス戦", def: "Five Armies" },
+    { id: "f3", label: "3階・雑魚戦", def: "Raw" },
+    { id: "boss304", label: "3階・ボス戦", def: "The Descent" },
+    { id: "final", label: "ラスボス戦", def: "Final Battle of the Dark Wizards" },
+    { id: "after", label: "ラスボス戦後", def: "Almost in F" },
+    { id: "result", label: "リザルト・エンディング", def: "Easy Lemon" },
+  ];
+  const BY_ID = {};
+  for (const sc of SCENES) BY_ID[sc.id] = sc;
+  const BLOCK_BGM = {
+    intro: "daily", famires: "daily", supply: "shopping",
+    morning: "corpse", morning5: "corpse",
+    awk_first_npc: "otherworld", awk_first_player: "otherworld", awk_first_npc5: "otherworld",
+    awk_player: "awakening", awk_player2: "awakening", awk_first_player2: "awakening",
+    awk_s1: "awakening", awk_s2: "awakening", awk_s4: "awakening", awaken_rest_intro: "awakening",
+    regret1: "otherworld", regret2: "otherworld", regret3: "otherworld", regret4: "otherworld", regret5: "otherworld",
+    ho3_choice: "otherworld", ho3_warn: "otherworld", endc1: "otherworld", endc2: "otherworld", endc3: "otherworld",
+    return1: "corpse", return1_5: "corpse", return_choice: "corpse",
+    aldila_enter: "map", ending: "after", endd_home: "result",
+  };
+  const BATTLE_BGM = { 0: "tutorial", 1: "f1", 2: "f1", 3: "f1boss", 4: "f1", 5: "f2", 6: "f2boss", 7: "f2", 8: "f2", 9: "f3", 10: "f3", 11: "f3", 12: "boss304", 13: "final", 14: "final", 15: "final" };
+  const KEY = "whBgm";
+  let modes = {}, names = {};
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) { const d = JSON.parse(raw); if (d && typeof d === "object") { if (d.modes) modes = d.modes; if (d.names) names = d.names; } }
+  } catch (e) {}
+  function persist() { try { localStorage.setItem(KEY, JSON.stringify({ modes, names })); } catch (e) {} }
+  function modeOf(id) { return modes[id] || (names[id] ? "upload" : "default"); }
+  // ---- IndexedDB（アップロード曲の実体）。使えない環境ではメモリにフォールバックする ----
+  let dbP = null;
+  const mem = new Map();
+  function openDb() {
+    if (dbP) return dbP;
+    dbP = new Promise((res) => {
+      try {
+        if (typeof indexedDB === "undefined") return res(null);
+        const rq = indexedDB.open("whBgmDb", 1);
+        rq.onupgradeneeded = () => { try { rq.result.createObjectStore("tracks"); } catch (e) {} };
+        rq.onsuccess = () => res(rq.result);
+        rq.onerror = () => res(null);
+      } catch (e) { res(null); }
+    });
+    return dbP;
+  }
+  async function idbGet(id) {
+    const db = await openDb();
+    if (!db) return mem.get(id) || null;
+    return new Promise((res) => {
+      try { const rq = db.transaction("tracks").objectStore("tracks").get(id); rq.onsuccess = () => res(rq.result || null); rq.onerror = () => res(null); }
+      catch (e) { res(null); }
+    });
+  }
+  async function idbPut(id, val) {
+    const db = await openDb();
+    if (!db) { mem.set(id, val); return true; }
+    return new Promise((res) => {
+      try { const tx = db.transaction("tracks", "readwrite"); tx.objectStore("tracks").put(val, id); tx.oncomplete = () => res(true); tx.onerror = () => res(false); }
+      catch (e) { res(false); }
+    });
+  }
+  async function idbDel(id) {
+    mem.delete(id);
+    const db = await openDb();
+    if (!db) return;
+    try { db.transaction("tracks", "readwrite").objectStore("tracks").delete(id); } catch (e) {}
+  }
+  const urlCache = {};
+  async function resolveSrc(id) {
+    const m = modeOf(id);
+    if (m === "none") return null;
+    if (m === "upload") {
+      const t = await idbGet(id);
+      if (t && t.blob) {
+        if (!urlCache[id]) { try { urlCache[id] = URL.createObjectURL(t.blob); } catch (e) { return "bgm/" + id + ".mp3"; } }
+        return urlCache[id];
+      }
+    }
+    return "bgm/" + id + ".mp3";
+  }
+  // ---- 再生 ----
+  let audio = null, cur = null, curSrc = null, fade = 1, fadeTimer = null, playSeq = 0;
+  function baseVol() { return window.SoundFX ? (SoundFX.bgmOn ? Math.min(1, Math.max(0, SoundFX.bgmVol)) : 0) : 0.5; }
+  function applyVol() { if (audio) { try { audio.volume = baseVol() * fade; } catch (e) {} } if (previewAudio) { try { previewAudio.volume = baseVol(); } catch (e) {} } }
+  function ramp(to, done) {
+    if (fadeTimer) clearInterval(fadeTimer);
+    const step = to > fade ? 0.06 : -0.06;
+    fadeTimer = setInterval(() => {
+      fade += step;
+      if ((step > 0 && fade >= to) || (step < 0 && fade <= to)) { fade = to; clearInterval(fadeTimer); fadeTimer = null; if (done) done(); }
+      applyVol();
+    }, 30);
+  }
+  function tryPlay() { if (!audio) return; try { const p = audio.play(); if (p && typeof p.catch === "function") p.catch(() => {}); } catch (e) {} }
+  async function play(id, force) {
+    if (!BY_ID[id]) return;
+    if (id === cur && !force) { if (audio && audio.paused && curSrc) tryPlay(); return; }
+    cur = id;
+    const seq = ++playSeq;
+    const src = await resolveSrc(id);
+    if (seq !== playSeq) return;
+    if (!src) { curSrc = null; if (audio) ramp(0, () => { try { audio.pause(); } catch (e) {} }); return; }
+    if (src === curSrc && audio) { ramp(1); tryPlay(); return; }
+    const startNew = () => {
+      try {
+        if (!audio) { audio = new Audio(); audio.loop = true; audio.preload = "auto"; }
+        audio.src = src; curSrc = src; fade = 0; applyVol(); tryPlay(); ramp(1);
+      } catch (e) {}
+    };
+    if (audio && curSrc && !audio.paused) ramp(0, startNew); else startNew();
+  }
+  function stop() { cur = null; playSeq++; curSrc = null; if (audio) ramp(0, () => { try { audio.pause(); } catch (e) {} }); }
+  // ブラウザの自動再生制限対策：最初のユーザー操作で再生を試みる
+  if (typeof window !== "undefined" && window.addEventListener) {
+    const gest = () => { if (cur) { if (audio && audio.paused && curSrc) tryPlay(); } else play("title"); };
+    window.addEventListener("pointerdown", gest);
+    window.addEventListener("keydown", gest);
+    window.addEventListener("click", gest);
+  }
+  // ---- 試聴 ----
+  let previewAudio = null, previewId = null;
+  function stopPreview() { if (previewAudio) { try { previewAudio.pause(); } catch (e) {} previewAudio = null; } previewId = null; }
+  async function preview(id) {
+    stopPreview();
+    const src = await resolveSrc(id);
+    if (!src) return;
+    try { previewAudio = new Audio(src); previewAudio.volume = baseVol(); const p = previewAudio.play(); if (p && typeof p.catch === "function") p.catch(() => {}); previewId = id; } catch (e) {}
+    renderSettings();
+  }
+  // ---- BGM設定画面 ----
+  function escT(t) { return String(t == null ? "" : t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function renderSettings() {
+    const body = document.getElementById("bgmBody");
+    if (!body) return;
+    body.innerHTML = SCENES.map((sc) => {
+      const m = modeOf(sc.id), nm = names[sc.id];
+      return `<div class="bgmrow"><div style="flex:1;min-width:180px"><b>${sc.label}</b><br><span class="small">デフォルト曲：「${sc.def}」 Kevin MacLeod${nm ? `<br>アップロード曲：${escT(nm)}` : ""}</span></div>` +
+        `<div style="text-align:right"><label><input type="radio" name="bgmmode-${sc.id}" ${m === "default" ? "checked" : ""} onchange="bgmSetMode('${sc.id}','default')"> デフォルト</label> ` +
+        `<label><input type="radio" name="bgmmode-${sc.id}" ${m === "upload" ? "checked" : ""} ${nm ? "" : "disabled"} onchange="bgmSetMode('${sc.id}','upload')"> アップロード曲</label> ` +
+        `<label><input type="radio" name="bgmmode-${sc.id}" ${m === "none" ? "checked" : ""} onchange="bgmSetMode('${sc.id}','none')"> なし</label><br>` +
+        `<button class="sub" type="button" onclick="document.getElementById('bgmFile-${sc.id}').click()">曲をアップロード</button>` +
+        `<input type="file" id="bgmFile-${sc.id}" accept="audio/*" style="display:none" onchange="bgmUpload('${sc.id}', this)">` +
+        (nm ? ` <button class="sub" type="button" onclick="bgmClearUpload('${sc.id}')">アップロード曲を削除</button>` : "") +
+        ` <button class="sub" type="button" onclick="${previewId === sc.id ? "bgmStopPreview()" : `bgmPreview('${sc.id}')`}">${previewId === sc.id ? "試聴を止める" : "試聴"}</button></div></div>`;
+    }).join("");
+  }
+  // ---- データの持ち運び ----
+  function blobToB64(blob) {
+    return new Promise((res) => {
+      try { const rd = new FileReader(); rd.onload = () => { const r = String(rd.result || ""); res(r.indexOf(",") >= 0 ? r.split(",")[1] : r); }; rd.onerror = () => res(""); rd.readAsDataURL(blob); }
+      catch (e) { res(""); }
+    });
+  }
+  async function exportData() {
+    const tracks = {};
+    for (const sc of SCENES) {
+      const t = await idbGet(sc.id);
+      if (t && t.blob) tracks[sc.id] = { name: t.name || names[sc.id] || "", type: t.type || (t.blob && t.blob.type) || "audio/mpeg", b64: await blobToB64(t.blob) };
+    }
+    return { modes, names, tracks };
+  }
+  async function importData(d) {
+    if (!d || typeof d !== "object") return false;
+    if (d.modes && typeof d.modes === "object") modes = d.modes;
+    if (d.names && typeof d.names === "object") names = d.names;
+    persist();
+    if (d.tracks && typeof d.tracks === "object") {
+      for (const id of Object.keys(d.tracks)) {
+        const t = d.tracks[id];
+        if (!t || !t.b64 || !BY_ID[id]) continue;
+        try {
+          const bin = atob(t.b64); const arr = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+          const blob = new Blob([arr], { type: t.type || "audio/mpeg" });
+          await idbPut(id, { blob, name: t.name || "", type: t.type || "audio/mpeg" });
+          if (urlCache[id]) { try { URL.revokeObjectURL(urlCache[id]); } catch (e) {} delete urlCache[id]; }
+        } catch (e) {}
+      }
+    }
+    if (cur) play(cur, true);
+    return true;
+  }
+  function hasData() { return Object.keys(modes).length > 0 || Object.keys(names).length > 0; }
+  try { play("title"); } catch (e) {}
+  return {
+    SCENES, play, stop, applyVol, exportData, importData, hasData, renderSettings,
+    current: () => cur,
+    modeOf,
+    sceneForBlock: (id) => BLOCK_BGM[id] || null,
+    sceneForBattle: (i) => BATTLE_BGM[i] || null,
+    forBlock: (id) => { const sc = BLOCK_BGM[id]; if (sc) play(sc); },
+    forBattle: (i) => { const sc = BATTLE_BGM[i]; if (sc) play(sc); },
+    _preview: preview, _stopPreview: stopPreview,
+    _setMode: (id, m) => { modes[id] = m; persist(); if (id === cur) play(cur, true); renderSettings(); },
+    _upload: async (id, file) => {
+      if (!file) return;
+      await idbPut(id, { blob: file, name: file.name || "", type: file.type || "audio/mpeg" });
+      names[id] = file.name || "アップロード曲"; modes[id] = "upload"; persist();
+      if (urlCache[id]) { try { URL.revokeObjectURL(urlCache[id]); } catch (e) {} delete urlCache[id]; }
+      if (id === cur) play(cur, true);
+      renderSettings();
+    },
+    _clearUpload: async (id) => {
+      await idbDel(id); delete names[id]; if (modes[id] === "upload") modes[id] = "default"; persist();
+      if (urlCache[id]) { try { URL.revokeObjectURL(urlCache[id]); } catch (e) {} delete urlCache[id]; }
+      if (id === cur) play(cur, true);
+      renderSettings();
+    },
+  };
+})();
+window.Bgm = Bgm;
+window.openBgmSettings = () => { SoundFX.play("select"); Bgm.renderSettings(); const m = $("bgmModal"); if (m) m.style.display = "flex"; };
+window.closeBgmSettings = () => { SoundFX.play("cancel"); Bgm._stopPreview(); const m = $("bgmModal"); if (m) m.style.display = "none"; };
+window.bgmSetMode = (id, m) => { SoundFX.play("select"); Bgm._setMode(id, m); };
+window.bgmUpload = (id, input) => { const f = input && input.files && input.files[0]; if (f) { SoundFX.play("confirm"); Bgm._upload(id, f); } if (input) input.value = ""; };
+window.bgmClearUpload = (id) => { SoundFX.play("cancel"); Bgm._clearUpload(id); };
+window.bgmPreview = (id) => { Bgm._preview(id); };
+window.bgmStopPreview = () => { Bgm._stopPreview(); Bgm.renderSettings(); };
+
 
 /* ============================================================
    SECTION 6: SAVE & TITLE （セーブ／タイトル画面）
@@ -3345,6 +3653,7 @@ function bootSaveCheck() {
 function showTitleScreen() {
   for (const id of ["setup", "game", "between", "mapCard", "finalChoice", "story"]) $(id).classList.add("hidden");
   $("titleCard").classList.remove("hidden");
+  if (window.Bgm) Bgm.play("title");
   bootSaveCheck();
   gateCheck();
 }
@@ -3446,6 +3755,7 @@ window.loadSaveGame = () => {
 };
 $("newGameBtn").addEventListener("click", () => {
   SoundFX.play("story");
+  if (window.Bgm) Bgm.play("title"); // 設定画面もタイトルと同じBGM
   $("titleCard").classList.add("hidden");
   $("setup").classList.remove("hidden");
   selHO = 0; // HOの選択も解除して、まっさらな状態から始める（ユーザー指定）
@@ -3931,12 +4241,14 @@ window.exportGameData = () => {
     presetB = loadNpcPresets().list.length;
   } catch (e) {}
   if (presetA || presetB) hasData = true;
+  const hasBgmData = window.Bgm && Bgm.hasData();
+  if (hasBgmData) hasData = true;
   const prow = $("dataExportPresetRow");
   if (prow) prow.style.display = presetA || presetB ? "" : "none";
   const info = $("dataExportInfo");
   if (info)
     info.innerHTML = hasData
-      ? `<div>セーブデータ：${saveTxt}</div><div>クリア記録（ログ）：${logTxt}</div>${presetA || presetB ? `<div>プリセット：探索者${presetA}件／NPC${presetB}件</div>` : ""}${other ? `<div>設定・立ち絵・解放状態も一緒に書き出されます</div>` : ""}`
+      ? `<div>セーブデータ：${saveTxt}</div><div>クリア記録（ログ）：${logTxt}</div>${presetA || presetB ? `<div>プリセット：探索者${presetA}件／NPC${presetB}件</div>` : ""}${hasBgmData ? `<div>BGM設定・アップロード曲も書き出せます</div>` : ""}${other ? `<div>設定・立ち絵・解放状態も一緒に書き出されます</div>` : ""}`
       : `<div>セーブデータもクリア記録もないため、書き出せるデータがありません。</div>`;
   const note = $("dataExportNote");
   if (note) note.style.display = hasData ? "" : "none";
@@ -3953,11 +4265,20 @@ window.cancelExportGameData = () => {
   const m = $("dataExportModal");
   if (m) m.style.display = "none";
 };
-window.confirmExportGameData = () => {
+window.confirmExportGameData = async () => {
   const m = $("dataExportModal");
   if (m) m.style.display = "none";
   const pchk = $("dataExportPresetChk");
-  const blob = new Blob([window.buildExportJson(!!(pchk && pchk.checked))], { type: "application/json" });
+  const bchk = $("dataExportBgmChk");
+  let json = window.buildExportJson(!!(pchk && pchk.checked));
+  if (bchk && bchk.checked && window.Bgm) {
+    try {
+      const obj = JSON.parse(json);
+      obj.__bgm = await Bgm.exportData();
+      json = JSON.stringify(obj);
+    } catch (e) {}
+  }
+  const blob = new Blob([json], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = "weak-heart-game-data.json";
@@ -4015,6 +4336,10 @@ window.importGameDataFile = (input) => {
     }
     _pendingImport = p;
     const pInFile = PRESET_KEYS.filter((k) => p.data[k] != null);
+    const brow2 = $("dataImportBgmRow");
+    if (brow2) brow2.style.display = p.data.__bgm ? "" : "none";
+    const bchk2 = $("dataImportBgmChk");
+    if (bchk2) bchk2.checked = true;
     const prow2 = $("dataImportPresetRow");
     if (prow2) prow2.style.display = pInFile.length ? "" : "none";
     const pchk2 = $("dataImportPresetChk");
@@ -4031,7 +4356,7 @@ window.importGameDataFile = (input) => {
     }
     const info = $("dataImportInfo");
     if (info)
-      info.textContent = `書き出し日時：${p.exportedAt ? new Date(p.exportedAt).toLocaleString("ja-JP") : "不明"}／含まれるデータ：${DATA_KEYS.filter((k) => p.data[k] != null).length}種類${pCnt}`;
+      info.textContent = `書き出し日時：${p.exportedAt ? new Date(p.exportedAt).toLocaleString("ja-JP") : "不明"}／含まれるデータ：${DATA_KEYS.filter((k) => p.data[k] != null).length}種類${pCnt}${p.data.__bgm ? "／BGM設定・アップロード曲あり" : ""}`;
     SoundFX.play("select");
     const m = $("dataImportModal");
     if (m) m.style.display = "flex";
@@ -4051,7 +4376,7 @@ window.cancelImportGameData = () => {
   const m = $("dataImportModal");
   if (m) m.style.display = "none";
 };
-window.confirmImportGameData = () => {
+window.confirmImportGameData = async () => {
   if (!_pendingImport) return;
   const p = _pendingImport;
   _pendingImport = null;
@@ -4082,6 +4407,11 @@ window.confirmImportGameData = () => {
       }
     }
   }
+  let bgmApplied = false;
+  const bchk3 = $("dataImportBgmChk");
+  if (p.data.__bgm && bchk3 && bchk3.checked && window.Bgm) {
+    try { bgmApplied = await Bgm.importData(p.data.__bgm); } catch (e) { bgmApplied = false; }
+  }
   // セーブが実際に書き込めたかを、読み戻して確認する
   let saveOk = false,
     saveInfo = "";
@@ -4097,7 +4427,7 @@ window.confirmImportGameData = () => {
   }
   if (hadSave && saveOk)
     showDataResult(
-      `<div>セーブデータの読み込みに成功しました${saveInfo}。</div><div>「閉じる」を押すと画面が再読み込みされ、読み込んだデータで遊べます。</div>${presetsApplied ? `<div>プリセットも読み込みました。</div>` : ""}${otherFailed ? `<div>※一部の設定データは書き込めませんでした。</div>` : ""}`,
+      `<div>セーブデータの読み込みに成功しました${saveInfo}。</div><div>「閉じる」を押すと画面が再読み込みされ、読み込んだデータで遊べます。</div>${presetsApplied ? `<div>プリセットも読み込みました。</div>` : ""}${bgmApplied ? `<div>BGM設定・アップロード曲も読み込みました。</div>` : ""}${otherFailed ? `<div>※一部の設定データは書き込めませんでした。</div>` : ""}`,
       true,
       true,
     );
@@ -4109,7 +4439,7 @@ window.confirmImportGameData = () => {
     );
   else
     showDataResult(
-      `<div>データの読み込みは完了しましたが、このファイルにセーブデータは含まれていませんでした。</div>${presetsApplied ? `<div>プリセットも読み込みました。</div>` : ""}<div>「閉じる」を押すと画面が再読み込みされます。</div>`,
+      `<div>データの読み込みは完了しましたが、このファイルにセーブデータは含まれていませんでした。</div>${presetsApplied ? `<div>プリセットも読み込みました。</div>` : ""}${bgmApplied ? `<div>BGM設定・アップロード曲も読み込みました。</div>` : ""}<div>「閉じる」を押すと画面が再読み込みされます。</div>`,
       true,
       true,
     );
@@ -4390,6 +4720,7 @@ window.showSegLog = (i) => {
 };
 
 function renderMap() {
+  if (window.Bgm) Bgm.play("map");
   const uf = unlockedFloor();
   const endgame = S.clearedRooms[12] !== undefined;
   $("mapStatus").innerHTML = `<div class="grid">${[...S.party]
@@ -4503,6 +4834,8 @@ function showRulesGate() {
   if (g) g.classList.remove("hidden");
   const p = $("rulesPullBattle");
   if (p) p.classList.add("hidden");
+  // チュートリアル戦闘時、戦闘ルールの最上部が画面の最上部に来るようスクロールする（ユーザー指定）
+  if (g && g.scrollIntoView) g.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 window.confirmRules = () => {
   SoundFX.play("confirm");
@@ -4535,6 +4868,7 @@ function npcSpeakers() {
 } // 相談・チャットの発言者は、その戦闘の参加者に限る（参加していない仲間は発言しない）
 
 function startBattle(idx) {
+  if (window.Bgm) Bgm.forBattle(idx);
   S.battleIdx = idx;
   const b = BATTLES[idx];
   S.battlePartyHos = null;
@@ -7325,12 +7659,20 @@ function doNPCAction(c) {
     return gateSlash(2);
   }
   const ho3AoeException = () => {
+    // マハジオの使用条件（ユーザー指定）: 敵が3体以上、もしくはボス戦・ラスボス戦であること（ボス戦・ラスボス戦では敵が2体でも撃つ）。中ボス戦は含まない（マハジオは中ボス戦が終わった後に手に入るため）。このほか、味方全員がピンチで2体を仕留められる場合は従来通り撃つ
     if (!aoe) return false;
     const bb = BATTLES[S.battleIdx];
-    if (bb.levelup || bb.boss || bb.final) return true;
+    if (bb.boss || bb.final) return true;
     if (!aliveParty().every((x) => x.hp / x.hpMax < 0.5)) return false;
     const avg = avgExpr(aoe.dmg);
     return es.filter((e) => e.hp <= Math.max(0, avg - (e.armor || 0))).length >= 2;
+  };
+  // HO3のジオ（単体SP攻撃）の使用条件（ユーザー指定）: 頻度が高すぎるため原則使わない。HO3自身のHPが本当に危ない時（最大の25%以下）か、最終決戦でニャルラトホテプのみが残った時にだけ使う
+  const gioAllowed = () => {
+    if (c.ho !== 3) return true;
+    const bb = BATTLES[S.battleIdx];
+    if (bb && bb.final && es.length === 1 && (es[0].baseName || es[0].name) === "ニャルラトホテプ") return true;
+    return c.hp * 4 <= c.hpMax;
   };
   if (plan === "aoe" && aoe && es.length >= 2) {
     // Phase 41追補2（ユーザー指定）: 個別「全体攻撃」でも敵が1体だけなら全体攻撃は使わず、下の単体攻撃フロー（単体スキル→スラッシュ→通常攻撃）に切り替える
@@ -7379,7 +7721,7 @@ function doNPCAction(c) {
       const miss = doAoEOnEnemies(c, [...es], aoe.rate, aoe.dmg, aoe.name) === "miss";
       return miss ? "⚠イレギュラー：全体攻撃が外れた敵がいる。方針の見直しを。" : null;
     }
-    if (single && single.cost.sp && c.sp >= skillSpCost(c, single)) {
+    if (single && single.cost.sp && c.sp >= skillSpCost(c, single) && (c.ho !== 3 || gioAllowed())) {
       paySpCost(c, single);
       const r2 = doAttackOnEnemy(c, target, single.rate, single.dmg, "0", single.name);
       return r2 === "miss" ? "⚠イレギュラー：スキルが外れた。次の方針を相談してください。" : null;
@@ -7411,13 +7753,13 @@ function doNPCAction(c) {
     const miss = doAoEOnEnemies(c, [...es], aoe.rate, aoe.dmg, aoe.name) === "miss";
     return miss ? "⚠イレギュラー：全体攻撃が外れた。方針の見直しを。" : null;
   }
-  // おまかせ時の単体SP消費攻撃の頻度調整（Phase 26・ユーザー指定／Phase 31で確率とHO4の条件を変更）: HO3は全体攻撃（マハジオ）を解放したらそちらでSPを多く使うため、HO4はオラクルの引き直し（SP20）にSPを残すため、単体SPスキルは確率でのみ使う（外れたら下のスラッシュ／通常攻撃にフォールスルーする）。ただしそのスキルで対象を倒しきれる場合は確実に使う。確率は原則30%だが、HO3のジオだけは304号室（戦闘index 12）まで5%（最終決戦では30%に戻る。マハジオは対象外）。HO4への適用はオラクルがある場合のみ（特殊スキルONかつHO5未実装＝oracleUser）。攻撃重視の方針と全体指示「全力で攻撃」の単体SP使用は対象外
+  // 単体SP消費攻撃の頻度調整: HO4はオラクルの引き直し（SP20）にSPを残すため、おまかせ時は30%の確率でのみ使う（倒しきれる場合は確実に使う。適用はオラクルがある場合のみ＝特殊スキルONかつHO5未実装）。HO3のジオは確率ではなく gioAllowed() の使用条件でのみ使う（ユーザー指定で変更）: HO3自身がHP25%以下で危ない時か、最終決戦でニャルラトホテプのみが残った時だけ。優先度は マハジオ（条件を満たす時）＞スラッシュ＞ジオ
   const singleSpGate = () => {
+    if (c.ho === 3) return !gioAllowed(); // HO3のジオは使用条件を満たす時だけ（方針・全体指示を問わない）
     if (plan !== "auto") return false;
-    if (!(c.ho === 3 || (c.ho === 4 && oracleUser(c)))) return false;
+    if (!(c.ho === 4 && oracleUser(c))) return false;
     if (target && target.hp <= Math.max(0, avgFull(single.dmg) - (target.armor || 0))) return false;
-    const rate = c.ho === 3 && S.battleIdx <= 12 ? 5 : 30;
-    return rnd(100) > rate;
+    return rnd(100) > 30;
   };
   if (plan !== "attack" && single && single.cost.sp && c.sp >= skillSpCost(c, single) && !singleSpGate()) {
     paySpCost(c, single);
@@ -8109,6 +8451,7 @@ $("chatInput").addEventListener("keydown", (e) => {
    ============================================================ */
 
 function showBetween(kind, extra) {
+  if (window.Bgm) Bgm.play(kind === "next" ? "recovery" : "result");
   if (kind === "next" && extra) S.betweenExtra = extra; // 戦闘結果のextra（仲間たちの覚醒戦・ドロップ等）は、その作戦タイムの間は再描画（回復操作・マップ往復など）でも消えないように保持する（Phase 27）
   {
     const rp = $("rulesPullBetween");
@@ -11945,6 +12288,7 @@ function storyGoto(id) {
   renderStoryHead();
   renderStoryStage();
   updateStoryButtons();
+  if (window.Bgm) Bgm.forBlock(id);
 }
 function storyFinishBlock() {
   if (S.story.phase === "ending") {
@@ -12107,6 +12451,7 @@ function storySkipToTutorial() {
   updateStoryButtons();
 }
 function startEndingSequence() {
+  if (window.Bgm) Bgm.play("after");
   deleteSave(); // エンディング確定時点で従来通りセーブを破棄する（リザルト表示時にも呼ばれるが冪等）
   S.story = {
     phase: "ending",
@@ -12197,6 +12542,7 @@ function storyBegin() {
   };
   for (const id of ["titleCard", "setup", "game", "between", "mapCard", "finalChoice"]) $(id).classList.add("hidden");
   $("story").classList.remove("hidden");
+  if (window.Bgm) Bgm.forBlock("intro");
   const lg = $("storyLog");
   if (lg) lg.innerHTML = "";
   const ch = $("storyChoices");
@@ -12210,6 +12556,7 @@ function storyBegin() {
 }
 function storyResumeAfterBattle() {
   if (!S || !S.story) return;
+  if (window.Bgm) Bgm.forBlock(S.story.block);
   $("game").classList.add("hidden");
   $("between").classList.add("hidden");
   $("story").classList.remove("hidden");
@@ -12219,6 +12566,7 @@ function storyResumeAfterBattle() {
 }
 function storyEnterFromSave() {
   if (!S || !S.story) return;
+  if (window.Bgm) Bgm.forBlock(S.story.block);
   const pl = S.party.find((c) => c.isPlayer);
   if (pl) S.story.chain = assembleStoryChain(pl.ho);
   for (const id of ["titleCard", "setup", "game", "between", "mapCard", "finalChoice"]) $(id).classList.add("hidden");
