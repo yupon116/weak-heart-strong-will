@@ -1,7 +1,7 @@
 /* Weak heart, Strong will — Service Worker
    アプリ一式をキャッシュし、2回目以降はオフラインでも遊べるようにする。
    ゲームを更新したときは CACHE_NAME のバージョンを上げること。 */
-const CACHE_NAME = "wh-cache-v125";
+const CACHE_NAME = "wh-cache-v139";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -55,6 +55,7 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return; // GET以外は素通り
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // 他オリジンは素通り
+  if (url.pathname.endsWith("/sw.js")) return; // 第18次 X1: 更新チェック（ページ側の版数照合）が古いキャッシュで誤判定しないよう、sw.js 自身は常にネットワークへ
   event.respondWith(
     caches.match(req, { ignoreSearch: true }).then((hit) => {
       if (hit) return hit; // キャッシュ優先
