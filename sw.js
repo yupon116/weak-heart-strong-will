@@ -1,7 +1,8 @@
 /* Weak heart, Strong will — Service Worker
    アプリ一式をキャッシュし、2回目以降はオフラインでも遊べるようにする。
    ゲームを更新したときは CACHE_NAME のバージョンを上げること。 */
-const CACHE_NAME = "wh-cache-v139";
+const CACHE_NAME = "wh-cache-v140";
+const BGM_CACHE = "wh-bgm-cache-v1"; // BGMは版上げで消さない（再取得を避ける。M5）
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -45,7 +46,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME && k !== BGM_CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -56,13 +57,17 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // 他オリジンは素通り
   if (url.pathname.endsWith("/sw.js")) return; // 第18次 X1: 更新チェック（ページ側の版数照合）が古いキャッシュで誤判定しないよう、sw.js 自身は常にネットワークへ
+  const isBgm = url.pathname.includes("/bgm/") && url.pathname.endsWith(".mp3");
   event.respondWith(
-    caches.match(req, { ignoreSearch: true }).then((hit) => {
+    caches.match(req, { ignoreSearch: true, cacheName: isBgm ? BGM_CACHE : CACHE_NAME }).then((hit) => {
       if (hit) return hit; // キャッシュ優先
       return fetch(req).then((res) => {
-        if (res && res.ok) {
+        // 206（Range部分応答）はcache.putできないため保存しない
+        if (res && res.status === 200) {
           const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+          caches.open(isBgm ? BGM_CACHE : CACHE_NAME)
+            .then((cache) => cache.put(req, copy))
+            .catch(() => {});
         }
         return res;
       });
