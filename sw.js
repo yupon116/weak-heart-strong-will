@@ -1,7 +1,7 @@
 /* Weak heart, Strong will — Service Worker
    アプリ一式をキャッシュし、2回目以降はオフラインでも遊べるようにする。
    ゲームを更新したときは CACHE_NAME のバージョンを上げること。 */
-const CACHE_NAME = "wh-cache-v141";
+const CACHE_NAME = "wh-cache-v142";
 const BGM_CACHE = "wh-bgm-cache-v2"; // BGMは通常版上げで消さない（再取得を避ける。M5）。v141は全曲差し替えのため wh-bgm-cache-v2 に上げて旧曲キャッシュを破棄
 const APP_SHELL = [
   "./",
